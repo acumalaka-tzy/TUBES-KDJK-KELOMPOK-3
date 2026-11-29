@@ -197,18 +197,8 @@
                 </div>
             </div>
 
-            <!-- Desktop Header Controls (Unchanged) -->
+            <!-- Desktop Header Controls -->
             <div class="hidden md:flex items-center gap-2 shrink-0">
-                <!-- P2P vs Broadcast Mode Toggle -->
-                <div class="flex items-center p-0.5 rounded-lg bg-[var(--sl-chat-bg)] border border-[var(--sl-divider)] text-[11px] font-semibold">
-                    <button type="button" id="mode-btn-p2p" onclick="setCommunicationMode('p2p')" class="px-2.5 py-1 rounded-md bg-[var(--sl-primary-teal)] text-white dark:text-[#182425] transition">
-                        P2P WebRTC
-                    </button>
-                    <button type="button" id="mode-btn-broadcast" onclick="setCommunicationMode('broadcast')" class="px-2.5 py-1 rounded-md text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] transition">
-                        Broadcast
-                    </button>
-                </div>
-
                 @if($metadata['is_creator'] && !empty($metadata['current_dynamic_pin']))
                     <div class="hidden xl:flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[var(--sl-elevated)] border border-[var(--sl-divider)] text-[11px]">
                         <span class="text-[var(--sl-text-secondary)]">TOTP:</span>
