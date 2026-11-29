@@ -173,6 +173,30 @@ class FrontendIntegrationTest extends TestCase
         $response->assertSee('chat-sidebar');
     }
 
+    public function test_chat_view_uses_pure_p2p_mode_without_mode_toggle_buttons(): void
+    {
+        $creator = UserSession::create([
+            'user_id' => 'usr_p2p_header_test',
+            'display_name' => 'P2P Host',
+            'connection_status' => 'online',
+        ]);
+
+        $room = Room::create([
+            'room_id' => 'SEC-P2P-001',
+            'room_name' => 'P2P Pure Room',
+            'creator_id' => $creator->user_id,
+        ]);
+
+        $response = $this->withSession(['securelink_user_id' => $creator->user_id])
+            ->get("/rooms/{$room->room_id}");
+
+        $response->assertStatus(200);
+        $response->assertDontSee('id="mode-btn-p2p"', false);
+        $response->assertDontSee('id="mode-btn-broadcast"', false);
+        $response->assertSee('mode-security-banner');
+        $response->assertSee('P2P WebRTC DataChannel aktif');
+    }
+
     public function test_mobile_nav_drawer_includes_logout_for_authenticated_user(): void
     {
         $user = UserSession::create([
