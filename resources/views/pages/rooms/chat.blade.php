@@ -168,11 +168,6 @@
                         <span>QR Code &amp; Undangan</span>
                     </button>
 
-                    <button type="button" onclick="setCommunicationMode(communicationMode === 'p2p' ? 'broadcast' : 'p2p'); toggleMobileChatMenu(false)" class="w-full px-3.5 py-2.5 text-left flex items-center justify-between hover:bg-[var(--sl-hover)] text-[var(--sl-text-primary)] font-medium">
-                        <span>Mode Koneksi</span>
-                        <span id="mobile-mode-label" class="px-1.5 py-0.5 rounded bg-[var(--sl-active-conv)] text-[var(--sl-primary-teal)] text-[10px] font-bold">P2P WebRTC</span>
-                    </button>
-
                     <button type="button" onclick="toggleChatSidebar(); toggleMobileChatMenu(false)" class="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 hover:bg-[var(--sl-hover)] text-[var(--sl-text-primary)] font-medium">
                         <svg class="w-4 h-4 text-[var(--sl-text-secondary)]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 12h16M4 18h10"/></svg>
                         <span>Daftar Percakapan</span>
