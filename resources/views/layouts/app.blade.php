@@ -83,6 +83,29 @@
         })();
     </script>
 
+    <style>
+        input::-ms-reveal,
+        input::-ms-clear {
+            display: none !important;
+        }
+    </style>
+    <script>
+        window.togglePasswordVisibility = function(target, btn) {
+            const input = typeof target === 'string' ? document.getElementById(target) : target;
+            if (!input) return;
+            const isPass = input.type === 'password';
+            input.type = isPass ? 'text' : 'password';
+            if (btn) {
+                const showSvg = btn.querySelector('.eye-show');
+                const hideSvg = btn.querySelector('.eye-hide');
+                if (showSvg && hideSvg) {
+                    showSvg.classList.toggle('hidden', isPass);
+                    hideSvg.classList.toggle('hidden', !isPass);
+                }
+            }
+        };
+    </script>
+
     @stack('styles')
 </head>
 <body class="h-full flex flex-col font-sans antialiased bg-[var(--sl-page-bg)] text-[var(--sl-text-primary)] selection:bg-[#497173] selection:text-white min-h-screen">

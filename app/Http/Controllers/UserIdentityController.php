@@ -75,7 +75,7 @@ class UserIdentityController extends Controller
             ]);
         }
 
-        return redirect()->route('dashboard')->with('success', 'Selamat datang di SecureLink, ' . $user->display_name . '!');
+        return redirect()->intended(route('dashboard'))->with('success', 'Selamat datang di SecureLink, ' . $user->display_name . '!');
     }
 
     /**

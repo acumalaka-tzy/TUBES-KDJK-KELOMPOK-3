@@ -198,3 +198,9 @@ html.dark .sl-btn-primary {
         touch-action: manipulation;
     }
 }
+
+/* Disable native Edge / IE password reveal button so custom eye toggle button is always consistent */
+input::-ms-reveal,
+input::-ms-clear {
+    display: none !important;
+}

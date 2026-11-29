@@ -178,7 +178,7 @@ class RoomService
             }
 
             // Validate PIN if room requires PIN and user is not yet an active member
-            if ($room->hasPin() && ! $existingParticipant) {
+            if ($room->hasPin() && ! $existingParticipant && ! $hasValidInvite) {
                 $pinValidation = $this->pinService->validatePin($room, $pin, $user->user_id);
                 if (! $pinValidation['valid']) {
                     return [
