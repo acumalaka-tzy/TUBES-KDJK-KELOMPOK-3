@@ -1072,31 +1072,15 @@
     }
     window.cancelReply = cancelReply;
 
-    function setCommunicationMode(mode) {
-        communicationMode = mode === 'broadcast' ? 'broadcast' : 'p2p';
-        const p2pBtn = document.getElementById('mode-btn-p2p');
-        const bcastBtn = document.getElementById('mode-btn-broadcast');
+    function setCommunicationMode(_mode) {
+        // Mode percakapan selalu dikunci ke P2P WebRTC (E2EE)
+        communicationMode = 'p2p';
         const bannerText = document.getElementById('mode-security-text');
-        const mobileModeLabel = document.getElementById('mobile-mode-label');
-
-        if (communicationMode === 'broadcast') {
-            if (p2pBtn) p2pBtn.className = 'px-2.5 py-1 rounded-md text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] transition';
-            if (bcastBtn) bcastBtn.className = 'px-2.5 py-1 rounded-md bg-[var(--sl-accent-coral)] text-white transition';
-            if (mobileModeLabel) {
-                mobileModeLabel.textContent = 'Broadcast';
-                mobileModeLabel.className = 'px-1.5 py-0.5 rounded bg-[var(--sl-accent-coral)]/15 text-[var(--sl-accent-coral)] text-[10px] font-bold';
-            }
-            if (bannerText) bannerText.textContent = 'Broadcast Comparison Mode aktif • Pesan diteruskan melalui Server Reverb (Non-P2P)';
-        } else {
-            if (p2pBtn) p2pBtn.className = 'px-2.5 py-1 rounded-md bg-[var(--sl-primary-teal)] text-white dark:text-[#182425] transition';
-            if (bcastBtn) bcastBtn.className = 'px-2.5 py-1 rounded-md text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] transition';
-            if (mobileModeLabel) {
-                mobileModeLabel.textContent = 'P2P WebRTC';
-                mobileModeLabel.className = 'px-1.5 py-0.5 rounded bg-[var(--sl-active-conv)] text-[var(--sl-primary-teal)] text-[10px] font-bold';
-            }
-            if (bannerText) bannerText.textContent = 'P2P WebRTC DataChannel aktif • E2EE AES-GCM • Server tidak menyimpan pesan';
+        if (bannerText) {
+            bannerText.textContent = 'P2P WebRTC DataChannel aktif \u2022 E2EE AES-GCM \u2022 Server tidak menyimpan pesan';
         }
     }
+    window.setCommunicationMode = setCommunicationMode;
 
     const STATUS_RANK = { failed: 0, sending: 1, queued: 2, sent: 3, delivered: 4, read: 5 };
     const unreadIncomingMessages = new Map();
