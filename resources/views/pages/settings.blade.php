@@ -118,8 +118,8 @@
                             @endif
                         </div>
                         <div class="min-w-0">
-                            <div class="text-sm font-bold text-[var(--sl-text-primary)]">{{ $user->display_name }}</div>
-                            <div class="text-[11px] font-mono text-[var(--sl-text-secondary)]">ID Sesi: {{ $user->user_id }} (Read-only)</div>
+                            <div class="text-sm font-bold text-[var(--sl-text-primary)] truncate">{{ $user->display_name }}</div>
+                            <div class="text-[11px] font-mono text-[var(--sl-text-secondary)] truncate">ID Sesi: {{ $user->user_id }} (Read-only)</div>
                         </div>
                     </div>
 
@@ -145,7 +145,7 @@
                                     $isActive = ($settingsIcon === $key || (isset(\App\Models\UserSession::$legacyAliases[$settingsIcon]) && \App\Models\UserSession::$legacyAliases[$settingsIcon] === $key));
                                 @endphp
                                 <button type="button" onclick="selectSettingsAvatarPreset('{{ $key }}')" id="settings-preset-btn-{{ $key }}"
-                                    class="settings-avatar-btn p-2 rounded-lg border text-center transition flex flex-col items-center gap-1 {{ $isActive ? 'border-[var(--sl-primary-teal)] bg-[var(--sl-active-conv)]' : 'border-[var(--sl-divider)] bg-[var(--sl-chat-bg)] hover:bg-[var(--sl-hover)]' }}">
+                                    class="settings-avatar-btn p-2 rounded-lg border text-center transition flex flex-col items-center gap-1 min-w-0 {{ $isActive ? 'border-[var(--sl-primary-teal)] bg-[var(--sl-active-conv)]' : 'border-[var(--sl-divider)] bg-[var(--sl-chat-bg)] hover:bg-[var(--sl-hover)]' }}">
                                     <div class="w-5 h-5 flex items-center justify-center text-[var(--sl-primary-teal)]">
                                         @if($isSvg) {!! $characterSvgs[$key] !!} @else <span class="text-[11px] font-bold">Aa</span> @endif
                                     </div>

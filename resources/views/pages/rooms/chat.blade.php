@@ -504,7 +504,16 @@
     }
 
     function toggleChatSidebar() {
-        document.getElementById('chat-sidebar')?.classList.toggle('hidden');
+        const sidebar = document.getElementById('chat-sidebar');
+        if (!sidebar) return;
+        const isHidden = sidebar.classList.contains('hidden');
+        if (isHidden) {
+            sidebar.classList.remove('hidden');
+            sidebar.classList.add('flex');
+        } else {
+            sidebar.classList.add('hidden');
+            sidebar.classList.remove('flex');
+        }
     }
     window.toggleChatSidebar = toggleChatSidebar;
 
@@ -916,7 +925,10 @@
         document.querySelectorAll('.group.sl-toolbar-open').forEach(el => {
             el.classList.remove('sl-toolbar-open');
             const tb = el.querySelector('.msg-toolbar');
-            if (tb) tb.classList.add('hidden');
+            if (tb) {
+                tb.classList.add('hidden');
+                tb.classList.remove('flex');
+            }
         });
     }
     window.closeAllBubbleToolbars = closeAllBubbleToolbars;
