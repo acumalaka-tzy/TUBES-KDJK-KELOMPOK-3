@@ -1,189 +1,241 @@
 <!DOCTYPE html>
-<html lang="id" class="h-full">
+<html lang="id" class="h-full scroll-smooth">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', 'SecureLink — Secure Peer-to-Peer Messaging')</title>
+    <title>@yield('title', 'SecureLink — Private P2P Messaging')</title>
+    <link rel="icon" type="image/jpeg" href="{{ asset('images/securelink-logo.jpg') }}">
+    <link rel="shortcut icon" type="image/jpeg" href="{{ asset('images/securelink-logo.jpg') }}">
+    <link rel="apple-touch-icon" href="{{ asset('images/securelink-logo.jpg') }}">
 
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
+    @vite(['resources/css/app.css', 'resources/js/app.js'])
+
+    <!-- Immediate Theme, Custom Palette & Font Size Initialization (Prevents FOUC) -->
     <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        dark: {
-                            bg: '#0b0f19',
-                            surface: '#111827',
-                            card: '#151d30',
-                            border: '#1f293d',
-                            text: '#f3f4f6',
-                            muted: '#9ca3af'
-                        },
-                        brand: {
-                            50: '#eff6ff',
-                            100: '#dbeafe',
-                            500: '#3b82f6',
-                            600: '#2563eb',
-                            700: '#1d4ed8'
-                        }
-                    }
+        (function() {
+            const THEME_PRESETS = {
+                'mint-teal': { primary: '#497173', secondary: '#71999A', accent: '#EC643E', bubble: '#DCEBEC' },
+                'dark-teal': { primary: '#2F5D62', secondary: '#5E8B7E', accent: '#E07A5F', bubble: '#D3E4E5' },
+                'warm-sand': { primary: '#6B705C', secondary: '#A5A58D', accent: '#CB997E', bubble: '#EDE8DF' },
+            };
+            window.SL_THEME_PRESETS = THEME_PRESETS;
+
+            window.slGetReadableText = function(hex) {
+                if (!hex || !/^#[0-9A-Fa-f]{6}$/.test(hex)) return '#20292B';
+                const r = parseInt(hex.slice(1, 3), 16);
+                const g = parseInt(hex.slice(3, 5), 16);
+                const b = parseInt(hex.slice(5, 7), 16);
+                const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+                return luminance > 0.56 ? '#20292B' : '#F4F8F8';
+            };
+
+            window.applyChatFontSize = function(size) {
+                const normalized = (size === 'normal' || !size) ? 'medium' : size;
+                const map = {
+                    small: { msg: '12px', reply: '11px' },
+                    medium: { msg: '13.5px', reply: '12px' },
+                    large: { msg: '15.5px', reply: '13.5px' },
+                };
+                const cfg = map[normalized] || map.medium;
+                document.documentElement.style.setProperty('--sl-chat-font-size', cfg.msg);
+                document.documentElement.style.setProperty('--sl-chat-reply-font-size', cfg.reply);
+                localStorage.setItem('securelink_font_size', normalized);
+            };
+
+            window.applyCustomTheme = function(prefs) {
+                if (!prefs) return;
+                const root = document.documentElement.style;
+                if (prefs.accentColor) root.setProperty('--sl-accent-coral', prefs.accentColor);
+                if (prefs.bubbleColor) {
+                    root.setProperty('--sl-bubble-out', prefs.bubbleColor);
+                    root.setProperty('--sl-bubble-out-text', window.slGetReadableText(prefs.bubbleColor));
                 }
+                if (prefs.primaryColor) root.setProperty('--sl-primary-teal', prefs.primaryColor);
+                if (prefs.secondaryColor) root.setProperty('--sl-secondary-teal', prefs.secondaryColor);
+            };
+
+            window.resetCustomTheme = function() {
+                const root = document.documentElement.style;
+                ['--sl-accent-coral', '--sl-bubble-out', '--sl-bubble-out-text', '--sl-primary-teal', '--sl-secondary-teal'].forEach(v => root.removeProperty(v));
+                localStorage.removeItem('securelink_theme_prefs');
+            };
+
+            const savedTheme = localStorage.getItem('securelink_theme') || 'system';
+            function applyTheme(theme) {
+                const isDark = theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+                document.documentElement.classList.toggle('dark', isDark);
             }
-        }
+            applyTheme(savedTheme);
+
+            try {
+                const savedPrefs = JSON.parse(localStorage.getItem('securelink_theme_prefs') || 'null');
+                if (savedPrefs) window.applyCustomTheme(savedPrefs);
+            } catch (e) {}
+
+            window.applyChatFontSize(localStorage.getItem('securelink_font_size') || 'medium');
+
+            window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+                if ((localStorage.getItem('securelink_theme') || 'system') === 'system') {
+                    applyTheme('system');
+                }
+            });
+        })();
     </script>
-    <style>
-        /* Smooth theme transitions */
-        html.dark {
-            color-scheme: dark;
-        }
-        body {
-            transition: background-color 0.2s ease, color 0.2s ease;
-        }
-    </style>
+
+    @stack('styles')
 </head>
-<body class="h-full bg-slate-50 text-slate-900 dark:bg-[#0b0f19] dark:text-slate-100 flex flex-col font-sans antialiased selection:bg-blue-500 selection:text-white">
+<body class="h-full flex flex-col font-sans antialiased bg-[var(--sl-page-bg)] text-[var(--sl-text-primary)] selection:bg-[#497173] selection:text-white min-h-screen">
 
-    <!-- Theme Initialization Script -->
+    @hasSection('app_shell')
+        @yield('app_shell')
+        @include('partials.ui-feedback')
+    @else
+        <!-- Fixed Minimal Header -->
+        <header class="fixed top-0 left-0 right-0 z-50 w-full bg-[var(--sl-white-surface)] border-b border-[var(--sl-divider)]">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 h-14 flex items-center justify-between">
+                <a href="{{ route('landing') }}" class="flex items-center gap-2.5 min-w-0">
+                    <img src="{{ asset('images/securelink-logo.jpg') }}" alt="SecureLink Logo" class="w-8 h-8 rounded-lg object-cover bg-white shrink-0">
+                    <span class="font-bold text-base tracking-tight text-[var(--sl-text-primary)] truncate">SecureLink</span>
+                </a>
+
+                @if(request()->routeIs('landing'))
+                    <nav class="hidden md:flex items-center gap-1">
+                        <a href="#features" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] hover:bg-[var(--sl-main-surface)] transition">Features</a>
+                        <a href="#how-it-works" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] hover:bg-[var(--sl-main-surface)] transition">How It Works</a>
+                        <a href="#security" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] hover:bg-[var(--sl-main-surface)] transition">Security</a>
+                        <a href="#faq" class="px-3 py-1.5 rounded-lg text-xs font-semibold text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] hover:bg-[var(--sl-main-surface)] transition">FAQ</a>
+                    </nav>
+                @endif
+
+                <div class="flex items-center gap-2">
+                    <button type="button" id="top-theme-btn" onclick="cycleTheme(this)" class="p-2 rounded-lg text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] hover:bg-[var(--sl-main-surface)] transition-colors" title="Ganti Tema">
+                        <span class="sl-theme-icon-wrap inline-flex items-center justify-center transition-transform duration-300 ease-out">
+                            <svg id="top-theme-sun" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/>
+                            </svg>
+                            <svg id="top-theme-moon" class="w-4 h-4 hidden" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24">
+                                <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+                            </svg>
+                        </span>
+                    </button>
+
+                    <a href="{{ route('dashboard') }}" class="px-4 py-1.5 text-xs font-semibold rounded-lg sl-btn-coral">
+                        Open App
+                    </a>
+
+                    @if(request()->routeIs('landing'))
+                        <button type="button" onclick="toggleMobileNav()" class="md:hidden p-2 rounded-lg text-[var(--sl-text-secondary)] hover:bg-[var(--sl-main-surface)]" aria-label="Menu">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/></svg>
+                        </button>
+                    @endif
+                </div>
+            </div>
+
+            @if(request()->routeIs('landing'))
+                <div id="mobile-nav" class="hidden md:hidden border-t border-[var(--sl-divider)] bg-[var(--sl-white-surface)] px-4 py-2.5 space-y-1">
+                    <a href="#features" onclick="toggleMobileNav()" class="block px-3 py-2 rounded-lg text-xs font-semibold text-[var(--sl-text-primary)] hover:bg-[var(--sl-main-surface)]">Features</a>
+                    <a href="#how-it-works" onclick="toggleMobileNav()" class="block px-3 py-2 rounded-lg text-xs font-semibold text-[var(--sl-text-primary)] hover:bg-[var(--sl-main-surface)]">How It Works</a>
+                    <a href="#security" onclick="toggleMobileNav()" class="block px-3 py-2 rounded-lg text-xs font-semibold text-[var(--sl-text-primary)] hover:bg-[var(--sl-main-surface)]">Security</a>
+                    <a href="#faq" onclick="toggleMobileNav()" class="block px-3 py-2 rounded-lg text-xs font-semibold text-[var(--sl-text-primary)] hover:bg-[var(--sl-main-surface)]">FAQ</a>
+                    <a href="{{ route('dashboard') }}" class="block px-3 py-2 rounded-lg text-xs font-semibold text-[var(--sl-accent-coral)] hover:bg-[var(--sl-main-surface)]">Open App</a>
+                </div>
+            @endif
+        </header>
+
+        <!-- Main Content (Offset for fixed 56px header) -->
+        <main class="flex-1 max-w-6xl mx-auto px-4 sm:px-6 w-full pt-20 pb-8">
+            @yield('content')
+        </main>
+
+        <!-- Simple Footer -->
+        <footer class="mt-auto border-t border-[var(--sl-divider)] bg-[var(--sl-white-surface)] py-5 text-xs text-[var(--sl-text-secondary)]">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <span class="font-bold text-[var(--sl-text-primary)]">SecureLink</span>
+                    <span>&middot;</span>
+                    <span>Peer-to-Peer Encrypted Messaging</span>
+                </div>
+                <div class="flex items-center gap-4">
+                    <a href="{{ route('landing') }}#features" class="hover:text-[var(--sl-primary-teal)] transition">Features</a>
+                    <a href="{{ route('landing') }}#how-it-works" class="hover:text-[var(--sl-primary-teal)] transition">How It Works</a>
+                    <a href="{{ route('landing') }}#security" class="hover:text-[var(--sl-primary-teal)] transition">Security</a>
+                    <a href="{{ route('landing') }}#faq" class="hover:text-[var(--sl-primary-teal)] transition">FAQ</a>
+                </div>
+            </div>
+        </footer>
+
+        @include('partials.ui-feedback')
+    @endif
+
     <script>
-        const savedTheme = localStorage.getItem('theme') || 'system';
-        function applyTheme(theme) {
-            if (theme === 'dark' || (theme === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                document.documentElement.classList.add('dark');
-            } else {
-                document.documentElement.classList.remove('dark');
+        function updateThemeIcons(mode) {
+            const isDark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+
+            const topSun = document.getElementById('top-theme-sun');
+            const topMoon = document.getElementById('top-theme-moon');
+            if (topSun && topMoon) {
+                topSun.classList.toggle('hidden', isDark);
+                topMoon.classList.toggle('hidden', !isDark);
+            }
+
+            const navSun = document.getElementById('nav-theme-sun');
+            const navMoon = document.getElementById('nav-theme-moon');
+            if (navSun && navMoon) {
+                navSun.classList.toggle('hidden', isDark);
+                navMoon.classList.toggle('hidden', !isDark);
             }
         }
-        applyTheme(savedTheme);
-    </script>
 
-    <!-- Navigation Header -->
-    <header class="sticky top-0 z-40 w-full border-b border-slate-200 dark:border-[#1f293d] bg-white/80 dark:bg-[#111827]/80 backdrop-blur-md">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
-            <!-- Brand -->
-            <div class="flex items-center gap-3">
-                <a href="{{ route('landing') }}" class="flex items-center gap-2.5 font-bold text-lg tracking-tight hover:opacity-90 transition">
-                    <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center text-white shadow-sm shadow-blue-500/20">
-                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
-                        </svg>
-                    </div>
-                    <div class="flex flex-col">
-                        <span class="text-slate-900 dark:text-white font-extrabold text-base leading-tight">SecureLink</span>
-                        <span class="text-[10px] text-blue-600 dark:text-blue-400 font-semibold tracking-wider uppercase">P2P Network Lab</span>
-                    </div>
-                </a>
-            </div>
-
-            <!-- Navigation Links -->
-            <nav class="hidden md:flex items-center gap-1">
-                @if(session()->has('securelink_user_id'))
-                    <a href="{{ route('dashboard') }}" class="px-3.5 py-1.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-[#1f293d] {{ request()->routeIs('dashboard') ? 'text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-900/20' : 'text-slate-600 dark:text-slate-300' }}">Dashboard</a>
-                    <a href="{{ route('rooms.create') }}" class="px-3.5 py-1.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-[#1f293d] {{ request()->routeIs('rooms.create') ? 'text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-900/20' : 'text-slate-600 dark:text-slate-300' }}">Buat Room</a>
-                    <a href="{{ route('rooms.join') }}" class="px-3.5 py-1.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-[#1f293d] {{ request()->routeIs('rooms.join') ? 'text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-900/20' : 'text-slate-600 dark:text-slate-300' }}">Gabung</a>
-                @endif
-                <a href="{{ route('demo') }}" class="px-3.5 py-1.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-[#1f293d] {{ request()->routeIs('demo') ? 'text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-900/20' : 'text-slate-600 dark:text-slate-300' }}">Demonstrasi P2P</a>
-                <a href="{{ route('settings') }}" class="px-3.5 py-1.5 rounded-lg text-sm font-medium hover:bg-slate-100 dark:hover:bg-[#1f293d] {{ request()->routeIs('settings') ? 'text-blue-600 dark:text-blue-400 bg-blue-50/50 dark:bg-blue-900/20' : 'text-slate-600 dark:text-slate-300' }}">Settings</a>
-            </nav>
-
-            <!-- User Status & Theme Switcher -->
-            <div class="flex items-center gap-3">
-                <!-- Theme Toggle Button -->
-                <button type="button" onclick="toggleTheme()" class="p-2 rounded-lg text-slate-500 hover:text-slate-700 dark:text-slate-400 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-[#1f293d] transition" title="Ganti Tema">
-                    <svg id="theme-icon-sun" class="w-4 h-4 hidden dark:block" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"/></svg>
-                    <svg id="theme-icon-moon" class="w-4 h-4 block dark:hidden" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z"/></svg>
-                </button>
-
-                @if(isset($user) && $user)
-                    <div class="flex items-center gap-2 pl-2 border-l border-slate-200 dark:border-[#1f293d]">
-                        <div class="w-8 h-8 rounded-full flex items-center justify-center text-white text-xs font-bold uppercase shadow-sm" style="background-color: {{ $user->avatar_color }}">
-                            {{ substr($user->display_name, 0, 1) }}
-                        </div>
-                        <div class="hidden sm:flex flex-col text-left">
-                            <span class="text-xs font-semibold text-slate-900 dark:text-white leading-none">{{ $user->display_name }}</span>
-                            <span class="text-[10px] text-emerald-500 dark:text-emerald-400 font-mono mt-0.5">● Online</span>
-                        </div>
-                    </div>
-                @else
-                    <a href="{{ route('identity.setup') }}" class="inline-flex items-center justify-center px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 text-white shadow-sm transition">
-                        Setup Identitas
-                    </a>
-                @endif
-            </div>
-        </div>
-    </header>
-
-    <!-- Flash Messages / Toast Alerts -->
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4 w-full">
-        @if(session('success'))
-            <div class="mb-4 rounded-xl border border-emerald-200 dark:border-emerald-800/50 bg-emerald-50 dark:bg-emerald-950/30 p-4 text-sm text-emerald-800 dark:text-emerald-300 flex items-center justify-between shadow-sm">
-                <div class="flex items-center gap-2">
-                    <svg class="w-4 h-4 text-emerald-500 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
-                    <span>{{ session('success') }}</span>
-                </div>
-                <button type="button" onclick="this.parentElement.remove()" class="text-emerald-600 hover:text-emerald-800 dark:text-emerald-400">&times;</button>
-            </div>
-        @endif
-
-        @if(session('info'))
-            <div class="mb-4 rounded-xl border border-blue-200 dark:border-blue-800/50 bg-blue-50 dark:bg-blue-950/30 p-4 text-sm text-blue-800 dark:text-blue-300 flex items-center justify-between shadow-sm">
-                <div class="flex items-center gap-2">
-                    <svg class="w-4 h-4 text-blue-500 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
-                    <span>{{ session('info') }}</span>
-                </div>
-                <button type="button" onclick="this.parentElement.remove()" class="text-blue-600 hover:text-blue-800 dark:text-blue-400">&times;</button>
-            </div>
-        @endif
-
-        @if($errors->any())
-            <div class="mb-4 rounded-xl border border-rose-200 dark:border-rose-800/50 bg-rose-50 dark:bg-rose-950/30 p-4 text-sm text-rose-800 dark:text-rose-300 shadow-sm">
-                <div class="font-semibold mb-1 flex items-center gap-2">
-                    <svg class="w-4 h-4 text-rose-500 shrink-0" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
-                    <span>Terjadi kesalahan:</span>
-                </div>
-                <ul class="list-disc list-inside space-y-0.5 text-xs text-rose-700 dark:text-rose-400">
-                    @foreach($errors->all() as $error)
-                        <li>{{ $error }}</li>
-                    @endforeach
-                </ul>
-            </div>
-        @endif
-    </div>
-
-    <!-- Main Content Area -->
-    <main class="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-        @yield('content')
-    </main>
-
-    <!-- Footer -->
-    <footer class="border-t border-slate-200 dark:border-[#1f293d] bg-white dark:bg-[#111827] py-6 text-xs text-slate-500 dark:text-slate-400 mt-auto">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4">
-            <div class="flex items-center gap-2">
-                <span class="font-bold text-slate-700 dark:text-slate-300">SecureLink v2.1</span>
-                <span>&bull;</span>
-                <span>Praktikum Komunikasi Data &amp; Jaringan Komputer</span>
-            </div>
-            <div class="flex items-center gap-4 text-slate-400 dark:text-slate-500">
-                <span>WebRTC DataChannel</span>
-                <span>&bull;</span>
-                <span>DTLS &amp; E2EE</span>
-                <span>&bull;</span>
-                <span>Tailscale VPN</span>
-            </div>
-        </div>
-    </footer>
-
-    <!-- Theme Switcher JavaScript -->
-    <script>
-        function toggleTheme() {
-            const isDark = document.documentElement.classList.contains('dark');
-            const newTheme = isDark ? 'light' : 'dark';
-            localStorage.setItem('theme', newTheme);
-            applyTheme(newTheme);
+        function setThemeMode(mode) {
+            localStorage.setItem('securelink_theme', mode);
+            const isDark = mode === 'dark' || (mode === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
+            document.documentElement.classList.toggle('dark', isDark);
+            updateThemeIcons(mode);
         }
+
+        function cycleTheme(btnEl) {
+            const currentlyDark = document.documentElement.classList.contains('dark');
+            setThemeMode(currentlyDark ? 'light' : 'dark');
+            const targetBtn = btnEl || document.getElementById('nav-theme-btn') || document.getElementById('top-theme-btn');
+            const iconWrap = targetBtn ? targetBtn.querySelector('.sl-theme-icon-wrap') : null;
+            if (iconWrap) {
+                iconWrap.classList.add('rotate-180', 'scale-110');
+                setTimeout(() => iconWrap.classList.remove('rotate-180', 'scale-110'), 300);
+            }
+        }
+
+        function toggleMobileNav() {
+            document.getElementById('mobile-nav')?.classList.toggle('hidden');
+        }
+
+        function syncMobileViewportHeight() {
+            const root = document.documentElement;
+            if (window.innerWidth >= 768) {
+                root.style.removeProperty('--sl-vvh');
+                return;
+            }
+            const vv = window.visualViewport;
+            const height = vv ? Math.round(vv.height) : window.innerHeight;
+            root.style.setProperty('--sl-vvh', `${height}px`);
+            if (vv && vv.offsetTop > 0) {
+                window.scrollTo(0, 0);
+            }
+            window.dispatchEvent(new CustomEvent('securelink:keyboard-resize', { detail: { height } }));
+        }
+
+        if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', syncMobileViewportHeight);
+            window.visualViewport.addEventListener('scroll', syncMobileViewportHeight);
+        }
+        window.addEventListener('resize', syncMobileViewportHeight);
+
+        document.addEventListener('DOMContentLoaded', () => {
+            updateThemeIcons(localStorage.getItem('securelink_theme') || 'system');
+            syncMobileViewportHeight();
+        });
     </script>
+
     @stack('scripts')
 </body>
 </html>

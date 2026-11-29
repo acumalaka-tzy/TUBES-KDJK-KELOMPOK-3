@@ -1,9 +1,200 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../../vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php';
 @source '../../storage/framework/views/*.php';
+@source '../views/**/*.blade.php';
+@source '../js/**/*.js';
+
+:root {
+    /* SecureLink Light Mode Tokens */
+    --sl-page-bg: #D6E4E5;
+    --sl-nav-bg: #497173;
+    --sl-conv-bg: #FFFFFF;
+    --sl-chat-bg: #EFF5F5;
+    --sl-elevated: #FFFFFF;
+    --sl-hover: #EFF5F5;
+    --sl-active-conv: #DCEBEC;
+
+    --sl-main-surface: #EFF5F5;
+    --sl-white-surface: #FFFFFF;
+    --sl-soft-teal: #DCEBEC;
+
+    --sl-primary-teal: #497173;
+    --sl-secondary-teal: #71999A;
+    --sl-text-primary: #20292B;
+    --sl-text-secondary: #7D8B8D;
+    --sl-divider: #E4EBEB;
+    --sl-accent-coral: #EC643E;
+
+    --sl-bubble-in: #FFFFFF;
+    --sl-bubble-out: #DCEBEC;
+    --sl-bubble-out-text: #20292B;
+    --sl-chat-font-size: 13.5px;
+    --sl-chat-reply-font-size: 12px;
+    --sl-success: #3B8A72;
+    --sl-warning: #D9822B;
+    --sl-danger: #D64545;
+}
+
+html.dark {
+    /* SecureLink Multi-Tier Dark Mode Tokens */
+    --sl-page-bg: #182425;
+    --sl-nav-bg: #203536;
+    --sl-conv-bg: #243637;
+    --sl-chat-bg: #1D2B2C;
+    --sl-elevated: #2A3D3E;
+    --sl-hover: #304748;
+    --sl-active-conv: #344F50;
+
+    --sl-main-surface: #1D2B2C;
+    --sl-white-surface: #2A3D3E;
+    --sl-soft-teal: #344F50;
+
+    --sl-primary-teal: #82B5B5;
+    --sl-secondary-teal: #6D9697;
+    --sl-text-primary: #E7EEEE;
+    --sl-text-secondary: #A5B6B7;
+    --sl-divider: #344748;
+    --sl-accent-coral: #F07858;
+
+    --sl-bubble-in: #2A3D3E;
+    --sl-bubble-out: #203536;
+    --sl-bubble-out-text: #E7EEEE;
+    --sl-success: #5EB89B;
+    --sl-warning: #E5A456;
+    --sl-danger: #EB6E6E;
+}
 
 @theme {
-    --font-sans: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
-        'Segoe UI Symbol', 'Noto Color Emoji';
+    --font-sans: 'Instrument Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+}
+
+body {
+    background-color: var(--sl-page-bg);
+    color: var(--sl-text-primary);
+    font-family: var(--font-sans);
+    overflow-x: hidden;
+}
+
+.sl-surface {
+    background-color: var(--sl-elevated);
+    border: 1px solid var(--sl-divider);
+    color: var(--sl-text-primary);
+}
+
+.sl-surface-muted {
+    background-color: var(--sl-chat-bg);
+    border: 1px solid var(--sl-divider);
+    color: var(--sl-text-primary);
+}
+
+.sl-btn-primary {
+    background-color: var(--sl-primary-teal);
+    color: #FFFFFF;
+    transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+html.dark .sl-btn-primary {
+    color: #182425;
+}
+.sl-btn-primary:hover {
+    background-color: var(--sl-secondary-teal);
+}
+
+.sl-btn-coral {
+    background-color: var(--sl-accent-coral);
+    color: #FFFFFF;
+    transition: opacity 0.15s ease;
+}
+.sl-btn-coral:hover {
+    opacity: 0.92;
+}
+
+.sl-btn-secondary {
+    background-color: var(--sl-elevated);
+    border: 1px solid var(--sl-divider);
+    color: var(--sl-text-primary);
+    transition: background-color 0.15s ease;
+}
+.sl-btn-secondary:hover {
+    background-color: var(--sl-hover);
+}
+
+.sl-input {
+    background-color: var(--sl-elevated);
+    border: 1px solid var(--sl-divider);
+    color: var(--sl-text-primary);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.sl-input::placeholder {
+    color: var(--sl-text-secondary);
+}
+.sl-input:focus {
+    outline: none;
+    border-color: var(--sl-primary-teal);
+    box-shadow: 0 0 0 2px rgba(130, 181, 181, 0.2);
+}
+
+.sl-scroll::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+.sl-scroll::-webkit-scrollbar-track {
+    background: transparent;
+}
+.sl-scroll::-webkit-scrollbar-thumb {
+    background-color: rgba(165, 182, 183, 0.25);
+    border-radius: 9999px;
+}
+.sl-scroll::-webkit-scrollbar-thumb:hover {
+    background-color: rgba(165, 182, 183, 0.42);
+}
+
+/* Unified Chat Font Size Controls */
+.sl-chat-msg {
+    font-size: var(--sl-chat-font-size);
+    line-height: 1.5;
+}
+.sl-chat-reply {
+    font-size: var(--sl-chat-reply-font-size);
+    line-height: 1.4;
+}
+
+/* Mobile-first App Shell & Safe Area Helpers (Desktop md+ stays unchanged) */
+.sl-no-scrollbar {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+}
+.sl-no-scrollbar::-webkit-scrollbar {
+    display: none;
+}
+
+@media (max-width: 767px) {
+    html,
+    body {
+        overscroll-behavior-x: none;
+        max-width: 100%;
+    }
+
+    .sl-app-shell {
+        height: 100vh;
+        height: 100dvh;
+        height: var(--sl-vvh, 100dvh);
+        width: 100% !important;
+        max-width: 100vw;
+        overflow: hidden;
+    }
+
+    .sl-safe-bottom {
+        padding-bottom: max(0.625rem, env(safe-area-inset-bottom));
+    }
+
+    button,
+    a,
+    input,
+    textarea,
+    select {
+        touch-action: manipulation;
+    }
 }

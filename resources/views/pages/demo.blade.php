@@ -1,150 +1,156 @@
 @extends('layouts.app')
 
-@section('title', 'Mode Demonstrasi Jaringan — SecureLink')
+@section('title', 'Demonstrasi P2P vs Broadcast — SecureLink')
 
 @section('content')
-<div class="max-w-4xl mx-auto space-y-8 py-4">
-    <div class="text-center max-w-2xl mx-auto space-y-2">
-        <span class="text-[10px] font-bold text-blue-600 dark:text-blue-400 uppercase tracking-widest px-2.5 py-1 rounded-full bg-blue-50 dark:bg-blue-950/60 border border-blue-200 dark:border-blue-800">
-            Praktikum Komunikasi Data &amp; Jaringan Komputer
-        </span>
-        <h1 class="text-3xl font-extrabold text-slate-900 dark:text-white">Perbandingan Model Komunikasi</h1>
-        <p class="text-xs sm:text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
-            Halaman ini mendemonstrasikan perbedaan mendasar arsitektur pengiriman data berbasis <strong>Server Broadcast</strong> dibandingkan dengan <strong>Peer-to-Peer (WebRTC)</strong>.
-        </p>
+<div class="max-w-5xl mx-auto space-y-8 py-4">
+
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-4 border-b border-[var(--sl-divider)]">
+        <div class="space-y-1.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-[var(--sl-primary-teal)]">Laboratorium Jaringan</div>
+            <h1 class="text-2xl font-bold text-[var(--sl-text-primary)]">Perbandingan Model Komunikasi</h1>
+            <p class="text-xs sm:text-sm text-[var(--sl-text-secondary)] max-w-2xl">
+                Bandingkan alur pengiriman pesan pada <strong>Server Broadcast Mode</strong> (melalui server pusat) dan <strong>P2P WebRTC Mode</strong> (langsung antarperangkat via DataChannel).
+            </p>
+        </div>
+        <a href="{{ route('dashboard') }}" class="px-4 py-2 rounded-lg sl-btn-secondary text-xs font-semibold shrink-0 self-start sm:self-auto">
+            Kembali ke Aplikasi
+        </a>
     </div>
 
-    <!-- Interactive Comparison Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-
-        <!-- Column A: Server-Based Broadcast -->
-        <div class="p-6 rounded-2xl bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#1f293d] shadow-sm flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-xs font-bold text-amber-600 dark:text-amber-400 uppercase tracking-wider">Mode Konvensional</span>
-                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-amber-100 dark:bg-amber-950/50 text-amber-700 dark:text-amber-300 font-semibold">Server-Centric</span>
-                </div>
-                <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">1. Server-Based Broadcast</h3>
-                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-                    Setiap pesan harus singgah ke server pusat sebelum diteruskan (relayed) ke semua peserta room lainnya.
-                </p>
-
-                <!-- Flow Visualization -->
-                <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#0b0f19] border border-slate-200 dark:border-[#1f293d] space-y-2.5 text-xs font-mono">
-                    <div class="flex items-center justify-between text-slate-700 dark:text-slate-300">
-                        <span>[Pengirim A]</span>
-                        <span class="text-amber-500">&xrarr; Kirim Pesan &xrarr;</span>
-                        <span class="font-bold text-amber-600">[Central Server]</span>
-                    </div>
-                    <div class="flex items-center justify-between text-slate-700 dark:text-slate-300">
-                        <span class="font-bold text-amber-600">[Central Server]</span>
-                        <span class="text-amber-500">&xrarr; Broadcast &xrarr;</span>
-                        <span>[Penerima B, C, ...]</span>
-                    </div>
-                </div>
-
-                <ul class="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-400">
-                    <li class="flex items-start gap-2">
-                        <span class="text-amber-500">&bull;</span>
-                        <span><strong>Titik Ketergantungan:</strong> Server memproses dan dapat membaca payload pesan jika tidak di-E2EE.</span>
-                    </li>
-                    <li class="flex items-start gap-2">
-                        <span class="text-amber-500">&bull;</span>
-                        <span><strong>Beban Server:</strong> Meningkat linear terhadap perkalian jumlah peserta yang terhubung.</span>
-                    </li>
-                </ul>
-            </div>
+    <!-- Live Interactive Packet Test -->
+    <section class="sl-surface rounded-xl p-5 sm:p-6 space-y-5">
+        <div class="space-y-1">
+            <h2 class="text-sm font-bold text-[var(--sl-text-primary)]">Pengujian Alur Paket Simulasi</h2>
+            <p class="text-xs text-[var(--sl-text-secondary)]">
+                Masukkan teks pesan lalu tekan tombol pengujian untuk membandingkan visibilitas payload di server dan jalur transmisi.
+            </p>
         </div>
 
-        <!-- Column B: Peer-to-Peer WebRTC -->
-        <div class="p-6 rounded-2xl bg-white dark:bg-[#111827] border border-blue-200 dark:border-blue-900/60 shadow-sm flex flex-col justify-between">
-            <div>
-                <div class="flex items-center justify-between mb-3">
-                    <span class="text-xs font-bold text-blue-600 dark:text-blue-400 uppercase tracking-wider">Mode SecureLink</span>
-                    <span class="text-[10px] px-2 py-0.5 rounded-full bg-blue-100 dark:bg-blue-950/50 text-blue-700 dark:text-blue-300 font-semibold">P2P Mesh / Bilateral</span>
-                </div>
-                <h3 class="text-lg font-bold text-slate-900 dark:text-white mb-2">2. WebRTC Peer-to-Peer (DataChannel)</h3>
-                <p class="text-xs text-slate-600 dark:text-slate-400 leading-relaxed mb-4">
-                    Setelah negosiasi SDP/ICE selesai via signaling server, data ditransmisikan langsung antarperangkat melalui DataChannel.
-                </p>
+        <div class="flex flex-col sm:flex-row gap-2.5">
+            <input type="text" id="sim-input" value="Halo, ini paket pengujian keamanan jaringan!" placeholder="Ketik pesan pengujian..."
+                class="flex-1 px-3.5 py-2.5 rounded-lg sl-input text-xs sm:text-sm">
+            <button type="button" onclick="runLivePacketSimulation()" class="px-5 py-2.5 rounded-lg sl-btn-coral text-xs sm:text-sm font-semibold shrink-0">
+                Jalankan Simulasi
+            </button>
+        </div>
 
-                <!-- Flow Visualization -->
-                <div class="p-4 rounded-xl bg-slate-50 dark:bg-[#0b0f19] border border-blue-200 dark:border-blue-900/40 space-y-2.5 text-xs font-mono">
-                    <div class="flex items-center justify-between text-slate-500 text-[11px]">
-                        <span>[Peer A]</span>
-                        <span>&harr; SDP/ICE Signaling &harr;</span>
-                        <span>[Signaling Server]</span>
-                    </div>
-                    <div class="flex items-center justify-between text-blue-600 dark:text-blue-400 font-bold">
-                        <span>[Peer A]</span>
-                        <span>&xlarr; DTLS Encrypted DataChannel &xrarr;</span>
-                        <span>[Peer B]</span>
-                    </div>
+        <!-- Comparison Output Panels -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+            <!-- Server Broadcast Mode -->
+            <div class="rounded-lg bg-[var(--sl-main-surface)] border border-[var(--sl-divider)] p-4 space-y-3">
+                <div class="flex items-center justify-between border-b border-[var(--sl-divider)] pb-2">
+                    <span class="font-bold text-[var(--sl-text-primary)]">1. Server Broadcast Mode</span>
+                    <span id="sim-server-state" class="text-[11px] font-mono text-[var(--sl-text-secondary)]">Siap</span>
                 </div>
+                <div class="text-[11px] font-mono text-[var(--sl-text-secondary)]">
+                    Pengirim A &rarr; Server Reverb &rarr; Penerima B, C
+                </div>
+                <div id="sim-server-log" class="p-3 rounded-lg bg-[var(--sl-white-surface)] border border-[var(--sl-divider)] font-mono text-[11px] leading-relaxed text-[var(--sl-text-secondary)] min-h-[96px]">
+                    &gt; Menunggu pengujian dijalankan...
+                </div>
+                <div id="sim-server-result" class="hidden text-[11px] text-[var(--sl-accent-coral)] font-medium">
+                    Server perantara menerima dan meneruskan payload pesan ke peserta room.
+                </div>
+            </div>
 
-                <ul class="mt-4 space-y-2 text-xs text-slate-600 dark:text-slate-400">
-                    <li class="flex items-start gap-2">
-                        <span class="text-blue-500">&bull;</span>
-                        <span><strong>Privasi Tertinggi:</strong> Isi pesan tidak pernah melewati atau disimpan di server pada koneksi P2P.</span>
-                    </li>
-                    <li class="flex items-start gap-2">
-                        <span class="text-blue-500">&bull;</span>
-                        <span><strong>Transport Security:</strong> Dilindungi enkripsi bawaan DTLS pada lapisan WebRTC transport + E2EE AES-GCM.</span>
-                    </li>
-                </ul>
+            <!-- P2P WebRTC Mode -->
+            <div class="rounded-lg bg-[var(--sl-main-surface)] border border-[var(--sl-divider)] p-4 space-y-3">
+                <div class="flex items-center justify-between border-b border-[var(--sl-divider)] pb-2">
+                    <span class="font-bold text-[var(--sl-primary-teal)]">2. P2P WebRTC Mode</span>
+                    <span id="sim-p2p-state" class="text-[11px] font-mono text-[var(--sl-text-secondary)]">Siap</span>
+                </div>
+                <div class="text-[11px] font-mono text-[var(--sl-primary-teal)]">
+                    Peer A &harr; RTCDataChannel (DTLS + AES-GCM) &harr; Peer B
+                </div>
+                <div id="sim-p2p-log" class="p-3 rounded-lg bg-[var(--sl-white-surface)] border border-[var(--sl-divider)] font-mono text-[11px] leading-relaxed text-[var(--sl-text-secondary)] min-h-[96px]">
+                    &gt; Menunggu pengujian dijalankan...
+                </div>
+                <div id="sim-p2p-result" class="hidden text-[11px] text-[var(--sl-primary-teal)] font-medium">
+                    Server signaling dilewati; isi pesan terenkripsi AES-GCM di browser pengirim dan penerima.
+                </div>
             </div>
         </div>
-    </div>
+    </section>
 
-    <!-- PRD Section 9.3 Comparison Matrix Table -->
-    <div class="bg-white dark:bg-[#111827] border border-slate-200 dark:border-[#1f293d] rounded-2xl p-6 shadow-sm">
-        <h3 class="text-sm font-bold text-slate-900 dark:text-white mb-4 uppercase tracking-wider">
-            Matriks Perbandingan Teknis (PRD Section 9.3)
-        </h3>
+    <!-- Concise Comparison Matrix Table -->
+    <section class="sl-surface rounded-xl overflow-hidden">
+        <div class="px-5 py-3.5 border-b border-[var(--sl-divider)]">
+            <h2 class="text-sm font-bold text-[var(--sl-text-primary)]">Ringkasan Perbandingan Teknis</h2>
+        </div>
 
         <div class="overflow-x-auto">
             <table class="w-full text-xs text-left border-collapse">
                 <thead>
-                    <tr class="border-b border-slate-200 dark:border-[#1f293d] text-slate-400">
-                        <th class="py-3 px-4 font-bold">Aspek</th>
-                        <th class="py-3 px-4 font-bold text-amber-600 dark:text-amber-400">Server Broadcast Mode</th>
-                        <th class="py-3 px-4 font-bold text-blue-600 dark:text-blue-400">P2P WebRTC Mode</th>
+                    <tr class="border-b border-[var(--sl-divider)] bg-[var(--sl-main-surface)] text-[var(--sl-text-secondary)]">
+                        <th class="py-3 px-4 font-semibold">Aspek</th>
+                        <th class="py-3 px-4 font-semibold">Server Broadcast Mode</th>
+                        <th class="py-3 px-4 font-semibold text-[var(--sl-primary-teal)]">P2P WebRTC Mode</th>
                     </tr>
                 </thead>
-                <tbody class="divide-y divide-slate-100 dark:divide-[#1f293d]/50 text-slate-700 dark:text-slate-300">
+                <tbody class="divide-y divide-[var(--sl-divider)] text-[var(--sl-text-primary)]">
                     <tr>
                         <td class="py-3 px-4 font-semibold">Jalur Pesan</td>
-                        <td class="py-3 px-4">Melalui Server Pusat</td>
-                        <td class="py-3 px-4 font-semibold text-blue-600 dark:text-blue-400">DataChannel Langsung antar-peer (atau TURN relay)</td>
+                        <td class="py-3 px-4 text-[var(--sl-text-secondary)]">Melalui Server Pusat (Laravel Reverb)</td>
+                        <td class="py-3 px-4">RTCDataChannel langsung antar-peer (atau TURN Relay)</td>
                     </tr>
                     <tr>
-                        <td class="py-3 px-4 font-semibold">Signaling Server</td>
-                        <td class="py-3 px-4">Tidak selalu diperlukan</td>
-                        <td class="py-3 px-4">Diperlukan (SDP Offer/Answer &amp; ICE Candidate)</td>
+                        <td class="py-3 px-4 font-semibold">Peran Signaling Server</td>
+                        <td class="py-3 px-4 text-[var(--sl-text-secondary)]">Menerima dan mem-broadcast isi pesan</td>
+                        <td class="py-3 px-4">Hanya menukar SDP Offer/Answer &amp; ICE Candidate</td>
                     </tr>
                     <tr>
-                        <td class="py-3 px-4 font-semibold">Server Meneruskan Isi Pesan</td>
-                        <td class="py-3 px-4 text-rose-500 font-semibold">Ya (Server menjadi perantara)</td>
-                        <td class="py-3 px-4 text-emerald-500 font-semibold">Tidak pada mode P2P</td>
+                        <td class="py-3 px-4 font-semibold">Enkripsi Transport</td>
+                        <td class="py-3 px-4 text-[var(--sl-text-secondary)]">HTTPS / WSS (TLS)</td>
+                        <td class="py-3 px-4">DTLS wajib pada transport WebRTC DataChannel</td>
                     </tr>
                     <tr>
-                        <td class="py-3 px-4 font-semibold">Enkripsi Transport DTLS</td>
-                        <td class="py-3 px-4">Bergantung konfigurasi transport</td>
-                        <td class="py-3 px-4 font-semibold text-emerald-500">Wajib Digunakan WebRTC DataChannel</td>
-                    </tr>
-                    <tr>
-                        <td class="py-3 px-4 font-semibold">End-to-End Encryption (E2EE)</td>
-                        <td class="py-3 px-4">Dapat ditambahkan</td>
-                        <td class="py-3 px-4 font-semibold text-blue-600 dark:text-blue-400">AES-GCM (Browser Web Crypto API)</td>
+                        <td class="py-3 px-4 font-semibold">End-to-End Encryption</td>
+                        <td class="py-3 px-4 text-[var(--sl-accent-coral)] font-medium">Tidak aktif (demonstrasi relay)</td>
+                        <td class="py-3 px-4 text-[var(--sl-primary-teal)] font-medium">Aktif (ECDH P-256 + AES-GCM 256-bit)</td>
                     </tr>
                     <tr>
                         <td class="py-3 px-4 font-semibold">Dukungan Tailscale VPN</td>
-                        <td class="py-3 px-4">Akses signaling / host</td>
-                        <td class="py-3 px-4">Akses privat antar-peer pada skenario lab</td>
+                        <td class="py-3 px-4 text-[var(--sl-text-secondary)]">Akses host signaling pada jaringan privat</td>
+                        <td class="py-3 px-4">Koneksi langsung antar-node via IP privat Tailnet</td>
                     </tr>
                 </tbody>
             </table>
         </div>
-    </div>
+    </section>
+
 </div>
+
+@push('scripts')
+<script>
+    function runLivePacketSimulation() {
+        const rawText = document.getElementById('sim-input').value.trim() || 'Paket pengujian';
+        const safeText = rawText.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+
+        document.getElementById('sim-server-state').textContent = 'Relayed via Server';
+        document.getElementById('sim-server-log').innerHTML = `
+            <div class="text-[var(--sl-text-primary)]">1. [T+10ms] Client A &rarr; Server Reverb:</div>
+            <div class="text-[var(--sl-accent-coral)] font-bold pl-3 break-all">"${safeText}"</div>
+            <div class="text-[var(--sl-text-primary)] mt-1">2. [T+26ms] Server mem-broadcast payload ke Client B.</div>
+        `;
+        document.getElementById('sim-server-result').classList.remove('hidden');
+
+        document.getElementById('sim-p2p-state').textContent = 'Direct P2P Encrypted';
+        const dummyIv = Math.random().toString(36).substring(2, 14);
+        let dummyCipher = 'q3Kj9XvLm7...==';
+        try {
+            dummyCipher = btoa(unescape(encodeURIComponent(rawText))).substring(0, 22) + '...==';
+        } catch (e) {}
+
+        document.getElementById('sim-p2p-log').innerHTML = `
+            <div class="text-[var(--sl-text-primary)]">1. [T+2ms] Enkripsi lokal Web Crypto (AES-GCM):</div>
+            <div class="text-[var(--sl-primary-teal)] font-bold pl-3 break-all">Cipher: "${dummyCipher}" (IV: ${dummyIv})</div>
+            <div class="text-[var(--sl-text-primary)] mt-1">2. [T+8ms] Transmisi langsung via RTCDataChannel &rarr; Client B.</div>
+            <div class="text-[var(--sl-text-primary)] mt-1">3. [T+13ms] Dekripsi lokal: <span class="font-bold">"${safeText}"</span></div>
+        `;
+        document.getElementById('sim-p2p-result').classList.remove('hidden');
+    }
+</script>
+@endpush
 @endsection
