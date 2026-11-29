@@ -92,7 +92,7 @@ class WebViewController extends Controller
         }
 
         $prefilledRoomId = $request->query('room_id', '');
-        $inviteToken = $request->query('invite_token', '');
+        $inviteToken = $request->query('invite_token', $request->query('token', ''));
 
         return view('pages.rooms.join', compact('user', 'prefilledRoomId', 'inviteToken'));
     }
@@ -128,10 +128,26 @@ class WebViewController extends Controller
             ]);
         }
 
-        // If user is not yet a participant, redirect to join room form with prefilled ID
+        $inviteToken = $request->query('invite_token', $request->query('token'));
+
+        // Auto-enroll non-creator participant if room has no PIN (or valid invite token) and is not locked/full
+        if (!$participant && !$room->isLocked() && !$room->isFull()) {
+            if (!$room->hasPin() || $inviteToken) {
+                $joinResult = $this->roomService->joinRoom($user, $room->room_id, null, $inviteToken);
+                if ($joinResult['success']) {
+                    $participant = $joinResult['participant'];
+                }
+            }
+        }
+
+        // If user is not yet a participant, redirect to join room form with prefilled ID and invite token
         if (!$participant || $participant->is_kicked) {
-            return redirect()->route('rooms.join', ['room_id' => $room->room_id])
-                ->with('warning', 'Silakan masukkan PIN atau bergabung terlebih dahulu.');
+            $redirectParams = ['room_id' => $room->room_id];
+            if ($inviteToken) {
+                $redirectParams['invite_token'] = $inviteToken;
+            }
+            return redirect()->route('rooms.join', $redirectParams)
+                ->with('warning', 'Silakan masukkan PIN atau konfirmasi bergabung terlebih dahulu.');
         }
 
         $metadata = $this->roomService->getRoomMetadata($room, $user);

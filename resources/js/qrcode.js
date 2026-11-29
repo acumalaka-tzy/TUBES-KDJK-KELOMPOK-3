@@ -47,9 +47,10 @@ export function parseInvitationInput(rawText) {
 
     try {
         const url = new URL(trimmed, window.location.origin);
-        const roomId = url.searchParams.get('room_id');
-        const inviteToken = url.searchParams.get('invite_token');
-        if (roomId) {
+        const pathMatch = url.pathname.match(/\/rooms\/([A-Za-z0-9_-]+)/);
+        const roomId = url.searchParams.get('room_id') || (pathMatch ? pathMatch[1] : null);
+        const inviteToken = url.searchParams.get('invite_token') || url.searchParams.get('token');
+        if (roomId && roomId.toUpperCase() !== 'JOIN' && roomId.toUpperCase() !== 'CREATE') {
             return { roomId: roomId.trim().toUpperCase(), inviteToken: inviteToken ? inviteToken.trim() : null };
         }
     } catch (e) {
