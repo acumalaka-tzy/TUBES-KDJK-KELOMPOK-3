@@ -26,7 +26,7 @@ class EnsureUserIdentity
                 ], 401);
             }
 
-            return redirect()->route('identity.setup')
+            return redirect()->guest(route('identity.setup'))
                 ->with('info', 'Silakan tentukan nama Anda sebelum melanjutkan.');
         }
 

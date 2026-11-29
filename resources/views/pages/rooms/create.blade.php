@@ -75,8 +75,21 @@
                     <label for="pin" class="block text-xs font-semibold text-[var(--sl-text-primary)] mb-1">
                         Room PIN Statis (Opsional)
                     </label>
-                    <input type="password" id="pin" name="pin" maxlength="16" placeholder="Kosongkan jika tanpa PIN"
-                        class="w-full px-3.5 py-2.5 rounded-lg sl-input text-base sm:text-sm">
+                    <div class="relative">
+                        <input type="password" id="pin" name="pin" minlength="4" maxlength="16" placeholder="Kosongkan jika tanpa PIN (minimal 4 karakter)"
+                            class="w-full px-3.5 py-2.5 pr-10 rounded-lg sl-input text-base sm:text-sm">
+                        <button type="button" onclick="togglePasswordVisibility('pin', this)"
+                            class="absolute right-2.5 top-1/2 -translate-y-1/2 p-1 rounded-md text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] transition"
+                            title="Tampilkan / Sembunyikan PIN">
+                            <svg class="w-4 h-4 eye-show" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" />
+                            </svg>
+                            <svg class="w-4 h-4 eye-hide hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" />
+                            </svg>
+                        </button>
+                    </div>
                 </div>
 
                 <label for="dynamic_pin_enabled" class="flex items-start gap-3 p-3 rounded-lg bg-[var(--sl-main-surface)] border border-[var(--sl-divider)] cursor-pointer">

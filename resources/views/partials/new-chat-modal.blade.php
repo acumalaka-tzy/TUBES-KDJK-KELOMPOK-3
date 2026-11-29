@@ -11,6 +11,16 @@
             <button type="button" onclick="closeNewChatModal()" class="min-w-[36px] min-h-[36px] sm:min-w-0 sm:min-h-0 inline-flex items-center justify-center rounded-lg text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] text-lg font-bold leading-none">&times;</button>
         </div>
 
+        @if($errors->any())
+            <div class="p-3 rounded-lg bg-[var(--sl-accent-coral)]/10 border border-[var(--sl-accent-coral)]/30 text-[var(--sl-accent-coral)] text-xs font-medium space-y-1">
+                <div class="font-bold flex items-center gap-1.5">
+                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                    <span>Terjadi Kesalahan</span>
+                </div>
+                <div>{{ $errors->first() }}</div>
+            </div>
+        @endif
+
         <!-- View 0: 4-Option Menu -->
         <div id="nc-view-menu" class="space-y-2">
             <button type="button" onclick="showNewChatView('private')" class="w-full p-3 rounded-lg border border-[var(--sl-divider)] hover:bg-[var(--sl-hover)] flex items-center gap-3 text-left transition">
@@ -65,7 +75,15 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-[var(--sl-text-primary)] mb-1">PIN Akses (Opsional)</label>
-                <input type="password" name="pin" maxlength="16" placeholder="Kosongkan jika pakai link/QR undangan" class="w-full px-3 py-2 rounded-lg sl-input text-base sm:text-xs">
+                <div class="relative">
+                    <input type="password" id="nc-private-pin" name="pin" minlength="4" maxlength="16" placeholder="Opsional (minimal 4 karakter jika diisi)" class="w-full px-3 py-2 pr-10 rounded-lg sl-input text-base sm:text-xs">
+                    <button type="button" onclick="togglePasswordVisibility('nc-private-pin', this)"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] transition"
+                        title="Tampilkan / Sembunyikan PIN">
+                        <svg class="w-4 h-4 eye-show" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                        <svg class="w-4 h-4 eye-hide hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" /></svg>
+                    </button>
+                </div>
             </div>
             <button type="submit" class="w-full min-h-[42px] sm:min-h-0 py-2.5 rounded-lg sl-btn-coral text-xs font-semibold">Mulai Private Chat</button>
         </form>
@@ -85,7 +103,15 @@
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-[var(--sl-text-primary)] mb-1">PIN (Opsional)</label>
-                    <input type="password" name="pin" maxlength="16" placeholder="Opsional" class="w-full px-3 py-2 rounded-lg sl-input text-base sm:text-xs">
+                    <div class="relative">
+                        <input type="password" id="nc-group-pin" name="pin" minlength="4" maxlength="16" placeholder="Opsional (min. 4 kar.)" class="w-full px-3 py-2 pr-10 rounded-lg sl-input text-base sm:text-xs">
+                        <button type="button" onclick="togglePasswordVisibility('nc-group-pin', this)"
+                            class="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] transition"
+                            title="Tampilkan / Sembunyikan PIN">
+                            <svg class="w-4 h-4 eye-show" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                            <svg class="w-4 h-4 eye-hide hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" /></svg>
+                        </button>
+                    </div>
                 </div>
             </div>
             <label class="flex items-center gap-2 text-xs text-[var(--sl-text-secondary)] cursor-pointer">
@@ -104,7 +130,15 @@
             </div>
             <div>
                 <label class="block text-xs font-semibold text-[var(--sl-text-primary)] mb-1">PIN Room (Jika Ada)</label>
-                <input type="password" name="pin" maxlength="16" placeholder="PIN statis atau Dynamic PIN" class="w-full px-3 py-2 rounded-lg sl-input text-base sm:text-xs">
+                <div class="relative">
+                    <input type="password" id="nc-join-pin" name="pin" maxlength="16" placeholder="PIN statis atau Dynamic PIN" class="w-full px-3 py-2 pr-10 rounded-lg sl-input text-base sm:text-xs">
+                    <button type="button" onclick="togglePasswordVisibility('nc-join-pin', this)"
+                        class="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] transition"
+                        title="Tampilkan / Sembunyikan PIN">
+                        <svg class="w-4 h-4 eye-show" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                        <svg class="w-4 h-4 eye-hide hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" /></svg>
+                    </button>
+                </div>
             </div>
             <button type="submit" class="w-full min-h-[42px] sm:min-h-0 py-2.5 rounded-lg sl-btn-primary text-xs font-semibold">Gabung Room</button>
         </form>
@@ -143,7 +177,15 @@
                     @csrf
                     <input type="hidden" id="nc-confirm-room-id" name="room_id">
                     <input type="hidden" id="nc-confirm-token" name="invite_token">
-                    <input type="password" id="nc-confirm-pin" name="pin" placeholder="Masukkan PIN room" class="hidden w-full px-2.5 py-2 sm:py-1.5 rounded sl-input text-base sm:text-xs">
+                    <div id="nc-confirm-pin-container" class="hidden relative">
+                        <input type="password" id="nc-confirm-pin" name="pin" placeholder="Masukkan PIN room" class="w-full px-2.5 py-2 sm:py-1.5 pr-10 rounded sl-input text-base sm:text-xs">
+                        <button type="button" onclick="togglePasswordVisibility('nc-confirm-pin', this)"
+                            class="absolute right-2 top-1/2 -translate-y-1/2 p-1 rounded-md text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] transition"
+                            title="Tampilkan / Sembunyikan PIN">
+                            <svg class="w-4 h-4 eye-show" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                            <svg class="w-4 h-4 eye-hide hidden" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l18 18" /></svg>
+                        </button>
+                    </div>
                     <button type="submit" class="w-full min-h-[40px] sm:min-h-0 py-2 rounded-lg sl-btn-coral text-xs font-semibold">Konfirmasi &amp; Gabung</button>
                 </form>
             </div>
@@ -263,10 +305,20 @@
             document.getElementById('nc-qr-room-meta').textContent = `${r.room_id} • ${r.is_group ? 'Group' : 'Private'} • ${r.active_participants_count}/${r.max_participants} anggota`;
             document.getElementById('nc-confirm-room-id').value = r.room_id;
             document.getElementById('nc-confirm-token').value = parsed.inviteToken || '';
-            document.getElementById('nc-confirm-pin').classList.toggle('hidden', !r.requires_pin);
+            const pinWrap = document.getElementById('nc-confirm-pin-container');
+            const pinInput = document.getElementById('nc-confirm-pin');
+            if (pinWrap) pinWrap.classList.toggle('hidden', !r.requires_pin);
+            if (pinInput && !r.requires_pin) pinInput.value = '';
             document.getElementById('nc-qr-confirm').classList.remove('hidden');
         } catch (e) {
             ncShowFeedback('error', 'Gagal memvalidasi undangan.');
         }
     }
+
+    @if($errors->any() || session('error'))
+        document.addEventListener('DOMContentLoaded', () => {
+            const v = '{{ old("room_id") ? "join" : (old("max_participants") == 2 ? "private" : (old("room_name") ? "group" : "menu")) }}';
+            openNewChatModal(v);
+        });
+    @endif
 </script>
