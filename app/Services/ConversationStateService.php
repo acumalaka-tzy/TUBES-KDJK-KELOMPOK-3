@@ -38,6 +38,17 @@ class ConversationStateService
 
         $latestMessage = RoomMessage::query()
             ->where('room_id', $room->room_id)
+            ->where(function ($q) use ($participation) {
+                if ($participation->joined_at) {
+                    $q->where('created_at', '>=', $participation->joined_at);
+                }
+            })
+            ->where(function ($q) use ($participation) {
+                $q->where('sender_id', $participation->user_id)
+                    ->orWhereHas('receipts', function ($rq) use ($participation) {
+                        $rq->where('recipient_id', $participation->user_id);
+                    });
+            })
             ->where(function ($q) {
                 $q->whereNull('expires_at')
                     ->orWhere('expires_at', '>', now());

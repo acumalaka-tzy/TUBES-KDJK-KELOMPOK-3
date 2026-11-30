@@ -86,7 +86,8 @@ class Room extends Model
     public function activeParticipants(): HasMany
     {
         return $this->hasMany(RoomParticipant::class, 'room_id', 'room_id')
-            ->where('is_kicked', false);
+            ->where('is_kicked', false)
+            ->where('has_left', false);
     }
 
     /**
