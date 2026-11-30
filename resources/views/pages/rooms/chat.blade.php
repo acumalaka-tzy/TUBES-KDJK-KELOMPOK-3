@@ -6,6 +6,7 @@
 @php
     $isGroup = $room->max_participants > 2;
     $allRooms = isset($userRooms) ? $userRooms : collect();
+    $hasLeft = (bool) $participant->has_left;
 @endphp
 
 <div class="sl-app-shell h-screen w-screen overflow-hidden flex bg-[var(--sl-page-bg)] text-[var(--sl-text-primary)] relative">
@@ -143,7 +144,7 @@
                     <div class="flex items-center gap-1.5 text-[11px] text-[var(--sl-text-secondary)] mt-0.5 min-w-0">
                         <span class="hidden sm:inline font-mono truncate">{{ $room->room_id }}</span>
                         <span class="hidden sm:inline">&middot;</span>
-                        <span id="header-conn-status" class="font-semibold text-[var(--sl-primary-teal)] truncate">Menunggu Peer...</span>
+                        <span id="header-conn-status" class="font-semibold {{ $hasLeft ? 'text-[var(--sl-accent-coral)]' : 'text-[var(--sl-primary-teal)]' }} truncate">{{ $hasLeft ? 'Anda telah keluar' : 'Menunggu Peer...' }}</span>
                     </div>
                 </div>
             </div>
@@ -180,15 +181,17 @@
                         </div>
                     @endif
 
+                    @if(!$hasLeft)
                     <div class="my-1 border-t border-[var(--sl-divider)]"></div>
 
-                    <form action="{{ route('rooms.leave.web', $room->room_id) }}" method="POST" onsubmit="event.preventDefault(); toggleMobileChatMenu(false); window.slConfirm({ title: 'Keluar Room', message: 'Apakah Anda yakin ingin keluar dari room ini?', confirmLabel: 'Keluar Room', cancelLabel: 'Batal', onConfirm: () => this.submit() });">
+                    <form action="{{ route('rooms.leave.web', $room->room_id) }}" method="POST" onsubmit="event.preventDefault(); toggleMobileChatMenu(false); window.slConfirm({ title: 'Keluar Room', message: 'Anda tidak akan bisa mengirim atau menerima pesan baru setelah keluar. Riwayat chat tetap tersimpan.', confirmLabel: 'Keluar Room', cancelLabel: 'Batal', onConfirm: () => this.submit() });">
                         @csrf
                         <button type="submit" class="w-full px-3.5 py-2.5 text-left flex items-center gap-2.5 text-[var(--sl-accent-coral)] hover:bg-[var(--sl-accent-coral)]/10 font-semibold">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                             <span>Keluar Room</span>
                         </button>
                     </form>
+                    @endif
                 </div>
             </div>
 
@@ -211,12 +214,14 @@
                     <span id="members-count">{{ count($metadata['participants']) }}</span>
                 </button>
 
-                <form action="{{ route('rooms.leave.web', $room->room_id) }}" method="POST" onsubmit="event.preventDefault(); window.slConfirm({ title: 'Keluar Room', message: 'Apakah Anda yakin ingin keluar dari room ini?', confirmLabel: 'Keluar Room', cancelLabel: 'Batal', onConfirm: () => this.submit() });">
+                @if(!$hasLeft)
+                <form action="{{ route('rooms.leave.web', $room->room_id) }}" method="POST" onsubmit="event.preventDefault(); window.slConfirm({ title: 'Keluar Room', message: 'Anda tidak akan bisa mengirim atau menerima pesan baru setelah keluar. Riwayat chat tetap tersimpan.', confirmLabel: 'Keluar Room', cancelLabel: 'Batal', onConfirm: () => this.submit() });">
                     @csrf
                     <button type="submit" class="p-1.5 rounded-lg text-[var(--sl-accent-coral)] hover:bg-[var(--sl-accent-coral)]/15 transition" title="Keluar Room">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
                     </button>
                 </form>
+                @endif
             </div>
         </header>
 
@@ -232,7 +237,7 @@
             <div id="messages-list" class="space-y-3">
                 <div class="flex justify-center">
                     <span class="sl-chat-msg text-[var(--sl-text-secondary)] bg-[var(--sl-elevated)] px-3 py-1 rounded-lg border border-[var(--sl-divider)]">
-                        Anda bergabung ke <strong class="text-[var(--sl-text-primary)]">{{ $room->room_name }}</strong> ({{ $isGroup ? 'Group P2P Mesh' : 'Private 1-on-1' }})
+                        Anda bergabung ke <strong class="text-[var(--sl-text-primary)]">{{ $room->room_name }}</strong>
                     </span>
                 </div>
             </div>
@@ -250,6 +255,11 @@
 
         <!-- Message Composer -->
         <div class="relative px-2.5 py-2 sm:p-3 sl-safe-bottom md:pb-3 border-t border-[var(--sl-divider)] bg-[var(--sl-conv-bg)] shrink-0">
+            @if($hasLeft)
+                <div class="py-2 px-3 rounded-lg bg-[var(--sl-elevated)] border border-[var(--sl-divider)] text-center text-xs text-[var(--sl-text-secondary)]">
+                    Anda telah keluar dari {{ $isGroup ? 'grup' : 'percakapan' }} ini. Riwayat pesan tetap tersimpan (mode baca saja).
+                </div>
+            @else
             <!-- Quick Emoji Picker Popover -->
             <div id="emoji-popover" class="hidden absolute bottom-full mb-2 left-2 right-2 sm:right-auto sm:left-3 z-30 p-2 rounded-lg sl-surface shadow-md flex flex-wrap items-center gap-1.5 text-base max-w-[calc(100vw-1rem)]">
                 @foreach(['👍', '❤️', '🔒', '✅', '😂', '🎉', '🔥', '👋'] as $em)
@@ -279,6 +289,7 @@
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
                 </button>
             </form>
+            @endif
         </div>
     </main>
 
@@ -818,10 +829,41 @@
         document.getElementById('invite-modal').classList.add('hidden');
     }
 
+    async function copyTextToClipboard(text) {
+        if (!text) return false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            try {
+                await navigator.clipboard.writeText(text);
+                return true;
+            } catch (e) {}
+        }
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.top = '-9999px';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        ta.setSelectionRange(0, text.length);
+        let ok = false;
+        try {
+            ok = document.execCommand('copy');
+        } catch (e) {}
+        document.body.removeChild(ta);
+        return ok;
+    }
+
     function copyInviteLink() {
         const input = document.getElementById('invite-link-input');
-        navigator.clipboard.writeText(input.value).then(() => {
-            document.getElementById('invite-status-text').textContent = 'Tautan undangan disalin ke clipboard.';
+        if (!input) return;
+        copyTextToClipboard(input.value).then((ok) => {
+            const statusEl = document.getElementById('invite-status-text');
+            if (statusEl) {
+                statusEl.textContent = ok ? 'Tautan undangan disalin ke clipboard.' : 'Salin otomatis diblokir, silakan salin manual dari kotak tautan.';
+            }
+            if (ok) window.slToast?.('Tautan undangan disalin!', 'success', 2000);
         });
     }
 
@@ -883,10 +925,12 @@
         const bubble = btn.closest('.relative');
         const textEl = bubble ? bubble.querySelector('.msg-content') : null;
         if (textEl) {
-            navigator.clipboard.writeText(textEl.textContent).then(() => {
-                const orig = btn.textContent;
-                btn.textContent = 'Disalin!';
-                setTimeout(() => { btn.textContent = orig; }, 1200);
+            copyTextToClipboard(textEl.textContent).then((ok) => {
+                if (ok) {
+                    const orig = btn.textContent;
+                    btn.textContent = 'Disalin!';
+                    setTimeout(() => { btn.textContent = orig; }, 1200);
+                }
             });
         }
     }
@@ -1608,11 +1652,31 @@
         }
     }
 
+    function appendSystemNotice(textHtml, persist = false) {
+        const list = document.getElementById('messages-list');
+        if (!list) return;
+        const div = document.createElement('div');
+        div.className = 'flex justify-center';
+        div.innerHTML = `<span class="sl-chat-msg text-[var(--sl-text-secondary)] bg-[var(--sl-elevated)] px-3 py-1 rounded-lg border border-[var(--sl-divider)]">${textHtml}</span>`;
+        list.appendChild(div);
+        scrollMessagesToBottom();
+
+        if (persist) {
+            saveChatMessageToHistory({
+                id: 'sys_' + Date.now() + '_' + Math.random().toString(36).slice(2, 7),
+                isSystem: true,
+                html: textHtml,
+            });
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', async () => {
         // Restore local non-expired chat history
         const history = loadChatHistory();
         history.forEach(item => {
-            if (item.isOwn) {
+            if (item.isSystem && item.html) {
+                appendSystemNotice(item.html, false);
+            } else if (item.isOwn) {
                 renderRestoredOwnMessage(item);
             } else {
                 const rem = item.expiresAt ? Math.max(1, Math.ceil((item.expiresAt - Date.now()) / 1000)) : 0;
@@ -1640,6 +1704,18 @@
         const savedEph = localStorage.getItem('securelink_ephemeral_default');
         const ephEl = document.getElementById('ephemeral_duration');
         if (savedEph && ephEl) ephEl.value = savedEph;
+
+        const hasLeftRoom = @json($hasLeft);
+        if (hasLeftRoom) {
+            filterSidebarRooms();
+            if (window.Echo && currentUserId) {
+                try {
+                    window.Echo.private(`user.${currentUserId}`)
+                        .listen('.conversation.updated', (data) => applySidebarConversationUpdate(data));
+                } catch (e) {}
+            }
+            return;
+        }
 
         if (!window.SecureLinkPeer) return;
 
@@ -1824,7 +1900,9 @@
                     const nextCount = parseInt(countEl?.textContent || '1') + 1;
                     if (countEl) countEl.textContent = nextCount;
                     if (mobileCountEl) mobileCountEl.textContent = nextCount;
-                    if (u.id !== currentUserId && currentUserId < u.id) window.peerManager.initiateOffer(u.id);
+                    if (u && u.id !== currentUserId && currentUserId < u.id) {
+                        window.peerManager.initiateOffer(u.id);
+                    }
                 });
 
                 channel.leaving((u) => {
@@ -1833,7 +1911,9 @@
                     const nextCount = Math.max(1, parseInt(countEl?.textContent || '1') - 1);
                     if (countEl) countEl.textContent = nextCount;
                     if (mobileCountEl) mobileCountEl.textContent = nextCount;
-                    if (u && u.id) window.peerManager.removePeer(u.id);
+                    if (u && u.id) {
+                        window.peerManager.removePeer(u.id);
+                    }
                 });
 
                 channel.listen('.webrtc.signal', (data) => {
@@ -1867,6 +1947,12 @@
                         window.location.href = '{{ route("dashboard") }}';
                     } else if (data.action === 'locked' || data.action === 'unlocked') {
                         location.reload();
+                    } else if (data.action === 'joined' && data.user_id !== currentUserId) {
+                        const actorName = data.metadata?.display_name || 'Peserta';
+                        appendSystemNotice(`<strong class="text-[var(--sl-text-primary)]">${escapeHtml(actorName)}</strong> bergabung ke {{ $isGroup ? 'grup' : 'percakapan' }}`, true);
+                    } else if (data.action === 'left' && data.user_id !== currentUserId) {
+                        const actorName = data.metadata?.display_name || 'Peserta';
+                        appendSystemNotice(`<strong class="text-[var(--sl-text-primary)]">${escapeHtml(actorName)}</strong> meninggalkan {{ $isGroup ? 'grup' : 'percakapan' }}`, true);
                     }
                 });
 

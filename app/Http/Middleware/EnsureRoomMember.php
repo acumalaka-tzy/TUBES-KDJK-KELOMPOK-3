@@ -40,7 +40,7 @@ class EnsureRoomMember
 
         $participant = $room->getParticipant($user->user_id);
 
-        if (!$participant || $participant->is_kicked) {
+        if (!$participant || $participant->is_kicked || $participant->has_left) {
             if ($request->wantsJson() || $request->is('api/*')) {
                 return response()->json([
                     'success' => false,

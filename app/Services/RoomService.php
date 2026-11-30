@@ -194,12 +194,24 @@ class RoomService
 
         // Add or update participant
         if ($existingParticipant) {
+            $wasLeft = (bool) $existingParticipant->has_left;
             $existingParticipant->update([
                 'display_name' => $user->display_name,
+                'has_left' => false,
+                'left_at' => null,
                 'connection_status' => 'connected',
                 'last_seen_at' => now(),
             ]);
             $participant = $existingParticipant;
+
+            if ($wasLeft) {
+                broadcast(new \App\Events\RoomParticipantUpdated(
+                    roomId: $room->room_id,
+                    userId: $user->user_id,
+                    action: 'joined',
+                    metadata: ['display_name' => $user->display_name]
+                ))->toOthers();
+            }
         } else {
             $participant = RoomParticipant::create([
                 'participant_id' => 'part_'.Str::random(12),
@@ -211,6 +223,13 @@ class RoomService
                 'joined_at' => now(),
                 'last_seen_at' => now(),
             ]);
+
+            broadcast(new \App\Events\RoomParticipantUpdated(
+                roomId: $room->room_id,
+                userId: $user->user_id,
+                action: 'joined',
+                metadata: ['display_name' => $user->display_name]
+            ))->toOthers();
         }
 
         SecurityLog::logEvent(
@@ -237,9 +256,19 @@ class RoomService
         $participant = $room->getParticipant($user->user_id);
         if ($participant) {
             $participant->update([
+                'has_left' => true,
+                'left_at' => now(),
                 'connection_status' => 'disconnected',
+                'presence_state' => 'offline',
                 'last_seen_at' => now(),
             ]);
+
+            broadcast(new \App\Events\RoomParticipantUpdated(
+                roomId: $room->room_id,
+                userId: $user->user_id,
+                action: 'left',
+                metadata: ['display_name' => $user->display_name]
+            ))->toOthers();
         }
 
         SecurityLog::logEvent(

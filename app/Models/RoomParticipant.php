@@ -21,6 +21,8 @@ class RoomParticipant extends Model
         'connection_status',
         'presence_state',
         'is_kicked',
+        'has_left',
+        'left_at',
         'is_archived',
         'archived_at',
         'last_read_message_id',
@@ -32,6 +34,8 @@ class RoomParticipant extends Model
     {
         return [
             'is_kicked' => 'boolean',
+            'has_left' => 'boolean',
+            'left_at' => 'datetime',
             'is_archived' => 'boolean',
             'archived_at' => 'datetime',
             'joined_at' => 'datetime',

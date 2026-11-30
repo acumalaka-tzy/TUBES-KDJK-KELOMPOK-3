@@ -29,7 +29,7 @@ Broadcast::channel('room.{roomId}', function ($user, string $roomId) {
     }
 
     $participant = $room->getParticipant($currentUser->user_id);
-    if (!$participant || $participant->is_kicked) {
+    if (!$participant || $participant->is_kicked || $participant->has_left) {
         return false;
     }
 
