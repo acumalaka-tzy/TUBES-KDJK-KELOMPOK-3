@@ -253,6 +253,21 @@
             <button type="button" onclick="cancelReply()" class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] font-bold text-base shrink-0">&times;</button>
         </div>
 
+        <!-- Attachment Preview Bar -->
+        <div id="attachment-bar" class="hidden px-3 sm:px-4 py-2 bg-[var(--sl-active-conv)] border-t border-[var(--sl-divider)] flex items-center justify-between gap-2 text-xs shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0 flex-1">
+                <img id="attachment-thumb" src="" alt="" class="hidden w-9 h-9 rounded object-cover border border-[var(--sl-divider)] shrink-0">
+                <span id="attachment-icon" class="w-8 h-8 rounded bg-[var(--sl-elevated)] border border-[var(--sl-divider)] flex items-center justify-center text-[var(--sl-primary-teal)] shrink-0">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+                </span>
+                <div class="min-w-0 flex-1">
+                    <div id="attachment-name" class="font-semibold text-[var(--sl-text-primary)] truncate"></div>
+                    <div id="attachment-size" class="text-[10px] text-[var(--sl-text-secondary)]"></div>
+                </div>
+            </div>
+            <button type="button" onclick="clearAttachment()" class="min-w-[32px] min-h-[32px] inline-flex items-center justify-center text-[var(--sl-text-secondary)] hover:text-[var(--sl-text-primary)] font-bold text-base shrink-0" title="Batal lampiran">&times;</button>
+        </div>
+
         <!-- Message Composer -->
         <div class="relative px-2.5 py-2 sm:p-3 sl-safe-bottom md:pb-3 border-t border-[var(--sl-divider)] bg-[var(--sl-conv-bg)] shrink-0">
             @if($hasLeft)
@@ -267,9 +282,15 @@
                 @endforeach
             </div>
 
+            <input type="file" id="file-input" class="hidden" accept="image/*,.pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.zip,.rar,.csv,.json" onchange="handleFileSelected(this)">
+
             <form id="message-form" onsubmit="handleSendMessage(event)" class="flex items-end gap-1.5 sm:gap-2">
                 <button type="button" onclick="toggleEmojiPicker()" class="min-w-[40px] min-h-[40px] inline-flex items-center justify-center p-2 rounded-lg text-[var(--sl-text-secondary)] hover:bg-[var(--sl-hover)] shrink-0" title="Emoji">
                     <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+                </button>
+
+                <button type="button" onclick="document.getElementById('file-input')?.click()" class="min-w-[40px] min-h-[40px] inline-flex items-center justify-center p-2 rounded-lg text-[var(--sl-text-secondary)] hover:bg-[var(--sl-hover)] shrink-0" title="Kirim Gambar atau File (maks 2 MB)" aria-label="Kirim Gambar atau File">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/></svg>
                 </button>
 
                 <select id="ephemeral_duration" aria-label="Durasi Pesan Ephemeral" title="Pesan Sementara (Ephemeral)"
@@ -1363,15 +1384,140 @@
         }
     };
 
+    let pendingAttachmentFile = null;
+    let pendingAttachmentPreviewUrl = null;
+    const MAX_P2P_FILE_BYTES = 2 * 1024 * 1024;
+
+    function formatFileSize(bytes) {
+        if (!bytes || bytes < 1024) return (bytes || 0) + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+    }
+
+    function handleFileSelected(inputEl) {
+        const file = inputEl?.files?.[0];
+        if (!file) return;
+        if (file.size > MAX_P2P_FILE_BYTES) {
+            window.slToast?.('Ukuran file maksimal 2 MB untuk pengiriman P2P.', 'error', 4000);
+            inputEl.value = '';
+            return;
+        }
+        clearAttachment(false);
+        pendingAttachmentFile = file;
+
+        const bar = document.getElementById('attachment-bar');
+        const thumb = document.getElementById('attachment-thumb');
+        const icon = document.getElementById('attachment-icon');
+        const nameEl = document.getElementById('attachment-name');
+        const sizeEl = document.getElementById('attachment-size');
+
+        if (nameEl) nameEl.textContent = file.name;
+        if (sizeEl) sizeEl.textContent = formatFileSize(file.size);
+
+        if (file.type.startsWith('image/')) {
+            pendingAttachmentPreviewUrl = URL.createObjectURL(file);
+            if (thumb) {
+                thumb.src = pendingAttachmentPreviewUrl;
+                thumb.classList.remove('hidden');
+            }
+            if (icon) icon.classList.add('hidden');
+        } else {
+            if (thumb) thumb.classList.add('hidden');
+            if (icon) icon.classList.remove('hidden');
+        }
+
+        bar?.classList.remove('hidden');
+    }
+
+    function clearAttachment(revokeUrl = true) {
+        if (revokeUrl && pendingAttachmentPreviewUrl) {
+            URL.revokeObjectURL(pendingAttachmentPreviewUrl);
+        }
+        pendingAttachmentFile = null;
+        pendingAttachmentPreviewUrl = null;
+        const inputEl = document.getElementById('file-input');
+        if (inputEl) inputEl.value = '';
+        document.getElementById('attachment-bar')?.classList.add('hidden');
+    }
+
+    function openImageLightbox(url, title) {
+        let modal = document.getElementById('image-lightbox-modal');
+        if (!modal) {
+            modal = document.createElement('div');
+            modal.id = 'image-lightbox-modal';
+            modal.className = 'hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4';
+            modal.onclick = (e) => { if (e.target === modal) closeImageLightbox(); };
+            modal.innerHTML = `
+                <div class="relative max-w-3xl max-h-[90vh] flex flex-col items-center gap-2">
+                    <button type="button" onclick="closeImageLightbox()" class="self-end px-3 py-1 rounded-lg bg-white/15 text-white text-xs font-semibold hover:bg-white/25">Tutup &times;</button>
+                    <img id="lightbox-img" src="" alt="" class="max-w-full max-h-[80vh] rounded-lg object-contain shadow-xl">
+                    <div id="lightbox-caption" class="text-xs text-white/80"></div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+        document.getElementById('lightbox-img').src = url;
+        document.getElementById('lightbox-caption').textContent = title || '';
+        modal.classList.remove('hidden');
+    }
+    window.openImageLightbox = openImageLightbox;
+
+    function closeImageLightbox() {
+        document.getElementById('image-lightbox-modal')?.classList.add('hidden');
+    }
+    window.closeImageLightbox = closeImageLightbox;
+
+    function buildAttachmentHtml(meta) {
+        if (!meta || !meta.isFile) return '';
+        const safeName = escapeHtml(meta.fileName || 'Lampiran');
+        const safeSize = formatFileSize(meta.fileSize || 0);
+        const isImg = (meta.fileType || '').startsWith('image/');
+
+        if (isImg && meta.fileUrl) {
+            return `<div class="mb-1.5 space-y-1">
+                <img src="${meta.fileUrl}" alt="${safeName}" onclick="openImageLightbox('${meta.fileUrl}', '${safeName}')" class="max-w-[230px] sm:max-w-[270px] max-h-60 rounded-lg object-cover cursor-pointer border border-black/10">
+                <div class="flex items-center justify-between gap-2 text-[10px] opacity-80">
+                    <span class="truncate">${safeName} (${safeSize})</span>
+                    <a href="${meta.fileUrl}" download="${safeName}" class="underline font-semibold shrink-0">Unduh</a>
+                </div>
+            </div>`;
+        }
+
+        const downloadHtml = meta.fileUrl
+            ? `<a href="${meta.fileUrl}" download="${safeName}" class="px-2 py-1 rounded bg-[var(--sl-primary-teal)] text-white dark:text-[#182425] text-[10px] font-semibold shrink-0 hover:opacity-90">Unduh</a>`
+            : `<span class="text-[10px] italic opacity-75 shrink-0">Sesi lalu</span>`;
+
+        return `<div class="mb-1.5 flex items-center gap-2.5 p-2 rounded-lg bg-black/5 dark:bg-white/5 border border-black/10 dark:border-white/10 min-w-[190px] max-w-[270px]">
+            <span class="w-8 h-8 rounded bg-[var(--sl-primary-teal)]/15 text-[var(--sl-primary-teal)] flex items-center justify-center shrink-0">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+            </span>
+            <div class="min-w-0 flex-1">
+                <div class="text-xs font-semibold truncate">${safeName}</div>
+                <div class="text-[10px] opacity-75">${safeSize}</div>
+            </div>
+            ${downloadHtml}
+        </div>`;
+    }
+
     function handleSendMessage(e) {
         e.preventDefault();
         const input = document.getElementById('message-input');
         const text = input.value.trim();
-        if (!text) return;
+        const fileToSend = pendingAttachmentFile;
+        const filePreviewUrl = pendingAttachmentPreviewUrl;
+        if (!text && !fileToSend) return;
+
+        if (fileToSend && communicationMode === 'broadcast') {
+            window.slToast?.('Pengiriman gambar/file hanya didukung pada mode P2P WebRTC.', 'warning', 3500);
+            return;
+        }
 
         const duration = parseInt(document.getElementById('ephemeral_duration').value);
         const replyPayload = activeReply;
         cancelReply();
+        if (fileToSend) {
+            clearAttachment(false);
+        }
 
         const list = document.getElementById('messages-list');
         const timeStr = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -1391,12 +1537,23 @@
             </div>`;
         }
 
+        const attachmentHtml = fileToSend
+            ? buildAttachmentHtml({
+                isFile: true,
+                fileName: fileToSend.name,
+                fileSize: fileToSend.size,
+                fileType: fileToSend.type || 'application/octet-stream',
+                fileUrl: filePreviewUrl || URL.createObjectURL(fileToSend),
+            })
+            : '';
+
         bubbleWrapper.innerHTML = `
             <div class="flex flex-col items-end min-w-0 max-w-[82%] sm:max-w-[68%]">
                 <span class="sender-name hidden">Anda</span>
                 <div class="relative px-3.5 py-2.5 rounded-xl rounded-tr-sm sl-chat-msg leading-relaxed" style="background-color: var(--sl-bubble-out); color: var(--sl-bubble-out-text);">
                     ${replyHtml}
-                    <div class="msg-content break-words [overflow-wrap:anywhere] whitespace-pre-wrap select-text">${escapeHtml(text)}</div>
+                    ${attachmentHtml}
+                    ${text ? `<div class="msg-content break-words [overflow-wrap:anywhere] whitespace-pre-wrap select-text">${escapeHtml(text)}</div>` : `<div class="msg-content hidden">${escapeHtml(fileToSend?.name || '')}</div>`}
                     ${buildBubbleToolbar(clientMsgId, true)}
                 </div>
                 <div class="reaction-pills hidden flex flex-wrap gap-1 mt-1"></div>
@@ -1420,6 +1577,10 @@
             senderId: currentUserId,
             senderName: 'Anda',
             text,
+            isFile: Boolean(fileToSend),
+            fileName: fileToSend?.name || null,
+            fileSize: fileToSend?.size || 0,
+            fileType: fileToSend?.type || null,
             timestamp: timeStr,
             replyTo: replyPayload,
             transport: communicationMode,
@@ -1446,7 +1607,9 @@
             }, 1000);
         }
 
-        if (communicationMode === 'broadcast') {
+        if (fileToSend && window.peerManager) {
+            window.peerManager.broadcastFile(fileToSend, text, duration, replyPayload, clientMsgId);
+        } else if (communicationMode === 'broadcast') {
             fetch(`/api/rooms/${currentRoomId}/broadcast-message`, {
                 method: 'POST',
                 headers: {
@@ -1499,7 +1662,8 @@
                 <div class="relative px-3.5 py-2.5 rounded-xl rounded-tl-sm bg-[var(--sl-bubble-in)] border border-[var(--sl-divider)] sl-chat-msg text-[var(--sl-text-primary)] leading-relaxed">
                     ${senderLabel}
                     ${replyHtml}
-                    <div class="msg-content break-words [overflow-wrap:anywhere] whitespace-pre-wrap select-text">${escapeHtml(data.text)}</div>
+                    ${buildAttachmentHtml(data)}
+                    ${data.text ? `<div class="msg-content break-words [overflow-wrap:anywhere] whitespace-pre-wrap select-text">${escapeHtml(data.text)}</div>` : `<div class="msg-content hidden">${escapeHtml(data.fileName || '')}</div>`}
                     ${buildBubbleToolbar(data.id, false)}
                 </div>
                 <div class="reaction-pills hidden flex flex-wrap gap-1 mt-1"></div>
@@ -1520,8 +1684,8 @@
         }
 
         const activeSidebarPreview = document.querySelector(`.sidebar-item[data-room-id="${currentRoomId}"] .sidebar-room-preview`);
-        if (activeSidebarPreview && data.text) {
-            activeSidebarPreview.textContent = data.text;
+        if (activeSidebarPreview && (data.text || data.isFile)) {
+            activeSidebarPreview.textContent = data.text || (data.isFile ? `📎 ${data.fileName || 'Lampiran'}` : '');
         }
 
         if (!data._restored) {
@@ -1534,6 +1698,10 @@
                 senderAvatarColor: data.senderAvatarColor || '#497173',
                 senderAvatarIcon: data.senderAvatarIcon || 'initial',
                 text: data.text,
+                isFile: Boolean(data.isFile),
+                fileName: data.fileName || null,
+                fileSize: data.fileSize || 0,
+                fileType: data.fileType || null,
                 timestamp: data.timestamp,
                 ephemeralDuration: data.ephemeralDuration || 0,
                 replyTo: data.replyTo || null,
@@ -1603,7 +1771,7 @@
 
         const contentHtml = item.deleted
             ? `<div class="msg-content italic text-[var(--sl-text-secondary)]">Pesan ini telah dihapus.</div>`
-            : `<div class="msg-content break-words [overflow-wrap:anywhere] whitespace-pre-wrap select-text">${escapeHtml(item.text)}</div>${buildBubbleToolbar(item.id, true)}`;
+            : `${buildAttachmentHtml(item)}${item.text ? `<div class="msg-content break-words [overflow-wrap:anywhere] whitespace-pre-wrap select-text">${escapeHtml(item.text)}</div>` : `<div class="msg-content hidden">${escapeHtml(item.fileName || '')}</div>`}${buildBubbleToolbar(item.id, true)}`;
 
         const restoredStatus = normalizeMessageStatus(item);
         bubbleWrapper.dataset.status = restoredStatus;

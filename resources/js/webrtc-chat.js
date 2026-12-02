@@ -60,6 +60,7 @@ export class SecureLinkPeer {
         this.peers = new Map();
         this.messageStore = new Map();
         this.seenMessages = new Set();
+        this.incomingFiles = new Map();
         this.keyManager = new E2EEKeyManager();
         this.localKeyPair = null;
         this.destroyed = false;
@@ -653,6 +654,68 @@ export class SecureLinkPeer {
                         isE2EE: verifiedE2ee,
                         transport: 'p2p',
                     });
+                    return;
+                }
+
+                if (data.type === 'file-meta') {
+                    if (this.seenMessages.has(data.id)) {
+                        dc.send(JSON.stringify({ type: 'ack', messageId: data.id, senderId: this.userId }));
+                        return;
+                    }
+                    this.incomingFiles.set(data.id, {
+                        meta: data,
+                        chunks: new Array(data.totalChunks),
+                        receivedCount: 0,
+                    });
+                    return;
+                }
+
+                if (data.type === 'file-chunk') {
+                    const entry = this.incomingFiles.get(data.messageId);
+                    if (!entry) return;
+                    const aadContext = {
+                        roomId: this.roomId,
+                        senderId: entry.meta.senderId || peerRecord.targetUserId,
+                        messageId: `${data.messageId}_c${data.index}`,
+                    };
+                    const decryptedChunk = await this.decryptPayload(data.ciphertext, data.iv, peerRecord, {
+                        encrypted: data.encrypted,
+                        aadContext,
+                    });
+                    if (entry.chunks[data.index] === undefined) {
+                        entry.chunks[data.index] = decryptedChunk;
+                        entry.receivedCount++;
+                    }
+                    if (entry.receivedCount >= entry.meta.totalChunks) {
+                        this.incomingFiles.delete(data.messageId);
+                        this.seenMessages.add(data.messageId);
+                        dc.send(JSON.stringify({ type: 'ack', messageId: data.messageId, senderId: this.userId }));
+
+                        const fullB64 = entry.chunks.join('');
+                        const bytes = base64ToBytes(fullB64);
+                        const blob = new Blob([bytes], { type: entry.meta.fileType || 'application/octet-stream' });
+                        const fileUrl = URL.createObjectURL(blob);
+                        const verifiedE2ee = Boolean(data.iv && data.encrypted !== false && peerRecord.sharedKey);
+
+                        this.onMessageReceived({
+                            id: data.messageId,
+                            senderId: entry.meta.senderId,
+                            senderName: entry.meta.senderName,
+                            senderAvatarColor: entry.meta.senderAvatarColor || '#008069',
+                            senderAvatarIcon: entry.meta.senderAvatarIcon || 'initial',
+                            text: entry.meta.caption || '',
+                            isFile: true,
+                            fileName: entry.meta.fileName,
+                            fileSize: entry.meta.fileSize,
+                            fileType: entry.meta.fileType,
+                            fileUrl,
+                            timestamp: entry.meta.timestamp,
+                            ephemeralDuration: entry.meta.ephemeralDuration,
+                            replyTo: entry.meta.replyTo,
+                            isE2EE: verifiedE2ee,
+                            transport: 'p2p',
+                        });
+                    }
                 }
             } catch (e) {
                 console.error('[SecureLink] DataChannel message error:', e);
@@ -1266,11 +1329,111 @@ export class SecureLinkPeer {
         };
     }
 
+    async sendFileToPeer(record, peer) {
+        if (!peer?.dc || peer.dc.readyState !== 'open') return false;
+        const CHUNK_CHARS = 24000;
+        const totalChunks = Math.max(1, Math.ceil(record.base64Data.length / CHUNK_CHARS));
+
+        peer.dc.send(JSON.stringify({
+            type: 'file-meta',
+            id: record.id,
+            senderId: this.userId,
+            senderName: this.userName,
+            senderAvatarColor: this.userAvatarColor,
+            senderAvatarIcon: this.userAvatarIcon,
+            fileName: record.fileName,
+            fileSize: record.fileSize,
+            fileType: record.fileType,
+            caption: record.text || '',
+            totalChunks,
+            timestamp: record.timestamp,
+            ephemeralDuration: record.ephemeralDuration,
+            replyTo: record.replyTo,
+        }));
+
+        for (let i = 0; i < totalChunks; i++) {
+            if (peer.dc.readyState !== 'open') return false;
+            while (peer.dc.bufferedAmount > 512 * 1024) {
+                await new Promise((r) => setTimeout(r, 20));
+            }
+            const chunkStr = record.base64Data.slice(i * CHUNK_CHARS, (i + 1) * CHUNK_CHARS);
+            const { ciphertext, iv, encrypted } = await this.encryptText(chunkStr, peer, `${record.id}_c${i}`);
+            peer.dc.send(JSON.stringify({
+                type: 'file-chunk',
+                messageId: record.id,
+                index: i,
+                ciphertext,
+                iv,
+                encrypted,
+            }));
+        }
+        return true;
+    }
+
+    async broadcastFile(file, caption = '', ephemeralDuration = 0, replyTo = null, customMessageId = null) {
+        const messageId = customMessageId || ('msg_' + Math.random().toString(36).substring(2, 11) + Date.now().toString(36));
+        const timestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        const buffer = await file.arrayBuffer();
+        const base64Data = bytesToBase64(new Uint8Array(buffer));
+
+        const record = {
+            id: messageId,
+            isFile: true,
+            fileName: file.name,
+            fileSize: file.size,
+            fileType: file.type || 'application/octet-stream',
+            base64Data,
+            text: caption || '',
+            ephemeralDuration,
+            replyTo,
+            timestamp,
+            sent: false,
+            queued: false,
+            delivered: false,
+            failed: false,
+            ackedBy: new Set(),
+            readBy: new Set(),
+            retries: 0,
+            retryTimer: null,
+        };
+        this.messageStore.set(messageId, record);
+
+        const results = await Promise.all(
+            Array.from(this.peers.values()).map(async (peer) => {
+                try {
+                    return await this.sendFileToPeer(record, peer);
+                } catch (err) {
+                    console.error(`[SecureLink] Gagal mengirim file ke ${peer.targetUserId}:`, err);
+                    return false;
+                }
+            })
+        );
+
+        const sentCount = results.filter(Boolean).length;
+        if (sentCount > 0) {
+            record.sent = true;
+            this.onMessageSent(record.id);
+        } else {
+            record.queued = true;
+            this.onMessageQueued(record.id);
+        }
+
+        return { id: messageId, timestamp };
+    }
+
     async flushPendingMessages(peerRecord) {
         if (!peerRecord?.dc || peerRecord.dc.readyState !== 'open') return;
         for (const record of this.messageStore.values()) {
             if (record.delivered || record.failed) continue;
             try {
+                if (record.isFile) {
+                    const ok = await this.sendFileToPeer(record, peerRecord);
+                    if (ok && !record.sent) {
+                        record.sent = true;
+                        this.onMessageSent(record.id);
+                    }
+                    continue;
+                }
                 const { ciphertext, iv, encrypted, algorithm } = await this.encryptText(record.text, peerRecord, record.id);
                 peerRecord.dc.send(JSON.stringify({
                     type: 'chat',
